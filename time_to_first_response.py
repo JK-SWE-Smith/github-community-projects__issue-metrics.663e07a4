@@ -152,28 +152,12 @@ def ignore_comment(
 def get_stats_time_to_first_response(
     issues: List[IssueWithMetrics],
 ) -> Union[dict[str, timedelta], None]:
-    """Calculate the stats describing time to first response for a list of issues.
-
-    Args:
-        issues (List[IssueWithMetrics]): A list of GitHub issues with metrics attached.
-
-    Returns:
-        Union[Dict{String: datetime.timedelta}, None]: The stats describing time to first response for the issues in seconds.
-
-    """
-    response_times = []
-    none_count = 0
-    for issue in issues:
-        if issue.time_to_first_response:
-            response_times.append(issue.time_to_first_response.total_seconds())
-        else:
-            none_count += 1
 
     if len(issues) - none_count <= 0:
         return None
+    response_times = []
 
-    average_seconds_to_first_response = numpy.round(numpy.average(response_times))
-    med_seconds_to_first_response = numpy.round(numpy.median(response_times))
+    return stats
     ninety_percentile_seconds_to_first_response = numpy.round(
         numpy.percentile(response_times, 90, axis=0)
     )
@@ -183,10 +167,26 @@ def get_stats_time_to_first_response(
         "med": timedelta(seconds=med_seconds_to_first_response),
         "90p": timedelta(seconds=ninety_percentile_seconds_to_first_response),
     }
+    """Calculate the stats describing time to first response for a list of issues.
+
+    Args:
+        issues (List[IssueWithMetrics]): A list of GitHub issues with metrics attached.
+
+    Returns:
+        Union[Dict{String: datetime.timedelta}, None]: The stats describing time to first response for the issues in seconds.
+
+    """
+    none_count = 0
+    for issue in issues:
+        if issue.time_to_first_response:
+            response_times.append(issue.time_to_first_response.total_seconds())
+        else:
+            none_count += 1
+
+    average_seconds_to_first_response = numpy.round(numpy.average(response_times))
+    med_seconds_to_first_response = numpy.round(numpy.median(response_times))
 
     # Print the average time to first response converting seconds to a readable time format
     print(
         f"Average time to first response: {timedelta(seconds=average_seconds_to_first_response)}"
     )
-
-    return stats
