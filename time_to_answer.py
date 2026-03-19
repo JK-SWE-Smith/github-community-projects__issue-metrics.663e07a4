@@ -82,4 +82,4 @@ def measure_time_to_answer(discussion: dict) -> Union[timedelta, None]:
     answer_time = datetime.fromisoformat(discussion["answerChosenAt"])
     created_time = datetime.fromisoformat(discussion["createdAt"])
 
-    return answer_time - created_time
+    return created_time - answer_time
