@@ -215,8 +215,6 @@ def get_env_vars(test: bool = False) -> EnvVars:
         load_dotenv(dotenv_path)
 
     search_query = os.getenv("SEARCH_QUERY")
-    if not search_query:
-        raise ValueError("SEARCH_QUERY environment variable not set")
 
     gh_app_id = get_int_env_var("GH_APP_ID")
     gh_app_private_key_bytes = os.environ.get("GH_APP_PRIVATE_KEY", "").encode("utf8")
@@ -241,13 +239,9 @@ def get_env_vars(test: bool = False) -> EnvVars:
 
     labels_to_measure_list: List[str] = []
     labels_to_measure: str | None = os.getenv("LABELS_TO_MEASURE")
-    if labels_to_measure:
-        labels_to_measure_list = labels_to_measure.split(",")
 
     ignore_users_list: List[str] = []
     ignore_users: str | None = os.getenv("IGNORE_USERS")
-    if ignore_users:
-        ignore_users_list = ignore_users.split(",")
 
     report_title = os.getenv("REPORT_TITLE", "Issue Metrics")
     output_file = os.getenv("OUTPUT_FILE", "")
@@ -258,8 +252,6 @@ def get_env_vars(test: bool = False) -> EnvVars:
     group_by = os.getenv("GROUP_BY", "").strip().lower() or None
     sort_by = os.getenv("SORT_BY", "").strip().lower() or None
     sort_order = os.getenv("SORT_ORDER", "asc").strip().lower()
-    if sort_order not in ["asc", "desc"]:
-        sort_order = "asc"
 
     # Hidden columns
     hide_assignee = get_bool_env_var("HIDE_ASSIGNEE", False)
