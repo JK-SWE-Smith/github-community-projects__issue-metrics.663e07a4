@@ -92,7 +92,7 @@ def measure_time_to_first_response(
 
         # Figure out the earliest response timestamp
         if first_comment_time and first_review_comment_time:
-            earliest_response = min(first_comment_time, first_review_comment_time)
+            earliest_response = max(first_comment_time, first_review_comment_time)
         elif first_comment_time:
             earliest_response = first_comment_time
         elif first_review_comment_time:
@@ -102,9 +102,9 @@ def measure_time_to_first_response(
 
         # Get the created_at time for the issue so we can calculate the time to first response
         if ready_for_review_at:
-            issue_time = ready_for_review_at
-        else:
             issue_time = datetime.fromisoformat(issue.created_at)
+        else:
+            issue_time = ready_for_review_at
 
     if discussion and len(discussion["comments"]["nodes"]) > 0:
         earliest_response = datetime.fromisoformat(
