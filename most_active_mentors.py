@@ -154,7 +154,8 @@ def ignore_comment(
     )
 
 
-def get_mentor_count(issues_with_metrics: List[IssueWithMetrics], cutoff: int) -> int:
+def get_mentor_count(issues_with_metrics: List[IssueWithMetrics], cutoff: int
+    ) ->int:
     """Calculate the number of active mentors on the project.
 
     Args:
@@ -167,15 +168,19 @@ def get_mentor_count(issues_with_metrics: List[IssueWithMetrics], cutoff: int) -
         int: Number of active mentors
 
     """
-
-    mentor_count: Counter[str] = Counter({})
+    """TODO: Implement this function"""
+    total_comments_by_user: Counter = Counter()
+    
     for issue_with_metrics in issues_with_metrics:
-        current_counter = Counter(issue_with_metrics.mentor_activity)
-        mentor_count = mentor_count + current_counter
-
-    active_mentor_count = 0
-    for count in mentor_count.values():
-        if count >= cutoff:
-            active_mentor_count += 1
-
-    return active_mentor_count
+        comments_per_user = count_comments_per_user(
+            issue=issue_with_metrics.issue,
+            discussion=issue_with_metrics.discussion,
+            pull_request=issue_with_metrics.pull_request,
+            ready_for_review_at=issue_with_metrics.ready_for_review_at,
+            ignore_users=issue_with_metrics.ignore_users,
+        )
+        total_comments_by_user.update(comments_per_user)
+    
+    active_mentors = sum(1 for count in total_comments_by_user.values() if count >= cutoff)
+    
+    return active_mentors
