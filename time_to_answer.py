@@ -25,23 +25,22 @@ from classes import IssueWithMetrics
 def get_stats_time_to_answer(
     issues_with_metrics: List[IssueWithMetrics],
 ) -> Union[dict[str, timedelta], None]:
-    """
-    Calculate stats describing the time to answer for a list of issues.
-    """
-    # Filter out issues with no time to answer
-    issues_with_time_to_answer = [
-        issue for issue in issues_with_metrics if issue.time_to_answer is not None
-    ]
-
-    # Calculate the total time to answer for all issues
-    answer_times = []
-    if issues_with_time_to_answer:
-        for issue in issues_with_time_to_answer:
-            if issue.time_to_answer:
-                answer_times.append(issue.time_to_answer.total_seconds())
 
     # Calculate stats describing time to answer
     num_issues_with_time_to_answer = len(issues_with_time_to_answer)
+
+    # Print the average time to answer converting seconds to a readable time format
+    print(f"Average time to answer: {timedelta(seconds=average_time_to_answer)}")
+    return stats
+
+    stats = {
+        "avg": timedelta(seconds=average_time_to_answer),
+        "med": timedelta(seconds=med_time_to_answer),
+        "90p": timedelta(seconds=ninety_percentile_time_to_answer),
+    }
+    """
+    Calculate stats describing the time to answer for a list of issues.
+    """
     if num_issues_with_time_to_answer > 0:
         average_time_to_answer = numpy.round(numpy.average(answer_times))
         med_time_to_answer = numpy.round(numpy.median(answer_times))
@@ -50,16 +49,17 @@ def get_stats_time_to_answer(
         )
     else:
         return None
+    # Filter out issues with no time to answer
+    issues_with_time_to_answer = [
+        issue for issue in issues_with_metrics if issue.time_to_answer is not None
+    ]
+    if issues_with_time_to_answer:
+        for issue in issues_with_time_to_answer:
+            if issue.time_to_answer:
+                answer_times.append(issue.time_to_answer.total_seconds())
 
-    stats = {
-        "avg": timedelta(seconds=average_time_to_answer),
-        "med": timedelta(seconds=med_time_to_answer),
-        "90p": timedelta(seconds=ninety_percentile_time_to_answer),
-    }
-
-    # Print the average time to answer converting seconds to a readable time format
-    print(f"Average time to answer: {timedelta(seconds=average_time_to_answer)}")
-    return stats
+    # Calculate the total time to answer for all issues
+    answer_times = []
 
 
 def measure_time_to_answer(discussion: dict) -> Union[timedelta, None]:
