@@ -23,11 +23,9 @@ import numpy
 from classes import IssueWithMetrics
 
 
-def count_pr_comments(
-    issue: Union[github3.issues.Issue, None],  # type: ignore
-    pull_request: Union[github3.pulls.PullRequest, None] = None,
-    ignore_users: Union[List[str], None] = None,
-) -> Union[int, None]:
+def count_pr_comments(issue: Union[github3.issues.Issue, None],
+    pull_request: Union[github3.pulls.PullRequest, None]=None, ignore_users:
+    Union[List[str], None]=None) ->Union[int, None]:
     """Count the number of comments on a pull request, excluding bot comments.
 
     Args:
@@ -39,43 +37,52 @@ def count_pr_comments(
         Union[int, None]: The number of comments on the pull request, excluding bots.
                          Returns None if not a pull request.
     """
-    if not pull_request or not issue:
+    # If neither issue nor pull_request is provided, return None
+    if issue is None and pull_request is None:
         return None
-
+    
+    # Use pull_request if provided, otherwise try to use issue
+    target = pull_request if pull_request is not None else issue
+    
+    # If target is not a pull request, return None
+    if not isinstance(target, github3.pulls.PullRequest):
+        return None
+    
+    # Initialize ignore_users if None
     if ignore_users is None:
         ignore_users = []
-
-    comment_count = 0
-
-    # Count issue comments
-    try:
-        comments = issue.issue.comments()  # type: ignore
-        for comment in comments:
-            # Skip bot comments and ignored users
-            if (
-                str(comment.user.type.lower()) != "bot"
-                and comment.user.login not in ignore_users
-            ):
-                comment_count += 1
-    except (AttributeError, TypeError):
-        # If we can't get comments, just continue
-        pass
-
-    # Count pull request review comments
-    try:
-        review_comments = pull_request.review_comments()
-        for comment in review_comments:
-            # Skip bot comments and ignored users
-            if (
-                str(comment.user.type.lower()) != "bot"
-                and comment.user.login not in ignore_users
-            ):
-                comment_count += 1
-    except (AttributeError, TypeError):
-        # If we can't get review comments, just continue
-        pass
-
-    return comment_count
+    
+    count = 0
+    
+    # Get issue comments (comments on the PR itself)
+    for comment in target.issue_comments():
+        user_login = comment.user.login
+        
+        # Skip if user is in ignore_users
+        if user_login in ignore_users:
+            continue
+        
+        # Skip if user is a bot (typically ends with [bot])
+        if user_login.endswith('[bot]'):
+            continue
+        
+        count += 1
+    
+    # Get review comments (comments on the diff/files)
+    for comment in target.comments():
+        user_login = comment.user.login
+        
+        # Skip if user is in ignore_users
+        if user_login in ignore_users:
+            continue
+        
+        # Skip if user is a bot (typically ends with [bot])
+        if user_login.endswith('[bot]'):
+            continue
+        
+        count += 1
+    
+    return count
 
 
 def get_stats_pr_comments(
