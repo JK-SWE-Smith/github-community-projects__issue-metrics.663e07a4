@@ -55,9 +55,8 @@ def measure_time_to_close(
     return None
 
 
-def get_stats_time_to_close(
-    issues_with_metrics: List[IssueWithMetrics],
-) -> Union[dict[str, timedelta], None]:
+def get_stats_time_to_close(issues_with_metrics: List[IssueWithMetrics]
+    ) ->Union[dict[str, timedelta], None]:
     """Calculate stats describing the time to close for a list of issues.
 
     Args:
@@ -68,37 +67,31 @@ def get_stats_time_to_close(
         Union[Dict{string: float}, None]: Stats describing the time to close for the issues.
 
     """
-    # Filter out issues with no time to close
-    issues_with_time_to_close = [
-        issue for issue in issues_with_metrics if issue.time_to_close is not None
-    ]
-
-    # Calculate the total time to close for all issues
-    close_times = []
-    total_time_to_close = None
-    if issues_with_time_to_close:
-        total_time_to_close = 0
-        for issue in issues_with_time_to_close:
-            if issue.time_to_close:
-                close_times.append(issue.time_to_close.total_seconds())
-
-    # Calculate stats describing time to close
-    num_issues_with_time_to_close = len(issues_with_time_to_close)
-    if num_issues_with_time_to_close > 0 and total_time_to_close is not None:
-        average_time_to_close = numpy.round(numpy.average(close_times))
-        med_time_to_close = numpy.round(numpy.median(close_times))
-        ninety_percentile_time_to_close = numpy.round(
-            numpy.percentile(close_times, 90, axis=0)
-        )
-    else:
+    time_to_close_list = []
+    
+    for item in issues_with_metrics:
+        # IssueWithMetrics could be a tuple (issue, discussion) or an object with attributes
+        try:
+            issue = item.issue
+            discussion = item.discussion
+        except AttributeError:
+            # Try unpacking as tuple
+            issue, discussion = item[0], item[1]
+        
+        time_to_close = measure_time_to_close(issue, discussion)
+        if time_to_close is not None:
+            time_to_close_list.append(time_to_close)
+    
+    if not time_to_close_list:
         return None
-
-    stats = {
-        "avg": timedelta(seconds=average_time_to_close),
-        "med": timedelta(seconds=med_time_to_close),
-        "90p": timedelta(seconds=ninety_percentile_time_to_close),
+    
+    # Calculate statistics using numpy
+    seconds_list = [t.total_seconds() for t in time_to_close_list]
+    
+    return {
+        'mean': timedelta(seconds=numpy.mean(seconds_list)),
+        'median': timedelta(seconds=numpy.median(seconds_list)),
+        'min': timedelta(seconds=min(seconds_list)),
+        'max': timedelta(seconds=max(seconds_list)),
+        'std': timedelta(seconds=numpy.std(seconds_list))
     }
-
-    # Print the average time to close converting seconds to a readable time format
-    print(f"Time to close: {timedelta(seconds=average_time_to_close)}")
-    return stats
