@@ -28,35 +28,21 @@ class IssueWithMetrics:
         pr_comment_count (int, optional): The number of comments on the PR (excluding bots).
     """
 
-    # pylint: disable=too-many-instance-attributes
-
-    def __init__(
-        self,
-        title,
-        html_url,
-        author,
-        time_to_first_response=None,
-        time_to_close=None,
-        time_to_answer=None,
-        time_in_draft=None,
-        labels_metrics=None,
-        mentor_activity=None,
-        created_at=None,
-        assignee=None,
-        assignees=None,
-        status=None,
-        pr_comment_count=None,
-    ):
+    def __init__(self, title, html_url, author, time_to_first_response=None,
+        time_to_close=None, time_to_answer=None, time_in_draft=None,
+        labels_metrics=None, mentor_activity=None, created_at=None,
+        assignee=None, assignees=None, status=None, pr_comment_count=None):
+        """TODO: Implement this function"""
         self.title = title
         self.html_url = html_url
         self.author = author
         self.assignee = assignee
-        self.assignees = assignees or []
+        self.assignees = assignees
         self.time_to_first_response = time_to_first_response
         self.time_to_close = time_to_close
         self.time_to_answer = time_to_answer
         self.time_in_draft = time_in_draft
-        self.label_metrics = labels_metrics
+        self.labels_metrics = labels_metrics
         self.mentor_activity = mentor_activity
         self.created_at = created_at
         self.status = status
