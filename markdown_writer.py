@@ -109,9 +109,8 @@ def get_non_hidden_columns(labels) -> List[str]:
     return columns
 
 
-def sort_issues(
-    issues: List[IssueWithMetrics], sort_by: str | None, sort_order: str
-) -> List[IssueWithMetrics]:
+def sort_issues(issues: List[IssueWithMetrics], sort_by: (str | None),
+    sort_order: str) ->List[IssueWithMetrics]:
     """Sort issues by the specified field.
 
     Args:
@@ -125,38 +124,41 @@ def sort_issues(
     if not sort_by or not issues:
         return issues
 
-    # Map of valid sort fields
+    # Map of valid sort fields to issue attributes
     valid_fields = {
-        "time_to_close",
-        "time_to_first_response",
-        "time_to_answer",
-        "time_in_draft",
-        "created_at",
+        'time_to_close': 'time_to_close',
+        'time_to_first_response': 'time_to_first_response',
+        'time_to_answer': 'time_to_answer',
+        'time_in_draft': 'time_in_draft',
+        'created_at': 'created_at',
+        'author': 'author',
+        'assignee': 'assignees',
+        'status': 'status'
     }
 
     if sort_by not in valid_fields:
         return issues
 
-    reverse = sort_order == "desc"
+    # Get the attribute name from the mapping
+    attr_name = valid_fields[sort_by]
 
-    # Sort with None values at the end, regardless of sort order
-    non_none_issues: List[IssueWithMetrics] = []
-    none_issues: List[IssueWithMetrics] = []
+    # Handle special cases for attributes that are lists or need special handling
+    def get_sort_key(issue):
+        attr_value = getattr(issue, attr_name)
 
-    for issue in issues:
-        value = getattr(issue, sort_by, None)
-        if value is None:
-            none_issues.append(issue)
-        else:
-            non_none_issues.append(issue)
+        # Handle list attributes (like assignees)
+        if isinstance(attr_value, list):
+            return attr_value[0] if attr_value else None
 
-    sorted_non_none = sorted(
-        non_none_issues,
-        key=lambda issue: getattr(issue, sort_by),
-        reverse=reverse,
-    )
+        # Handle None values - treat as infinity for ascending, negative infinity for descending
+        if attr_value is None:
+            return float('inf') if sort_order == 'asc' else float('-inf')
 
-    return sorted_non_none + none_issues
+        return attr_value
+
+    # Sort the issues
+    reverse = sort_order == 'desc'
+    return sorted(issues, key=get_sort_key, reverse=reverse)
 
 
 def group_issues(
@@ -293,76 +295,6 @@ def write_to_markdown(
                 issues_with_metrics, env_vars.sort_by, env_vars.sort_order
             )
             grouped_issues_dict = group_issues(sorted_issues, env_vars.group_by)
-
-            # If grouping, write separate sections for each group
-            for group_name, group_issues_list in grouped_issues_dict.items():
-                # Write group header if grouping is enabled
-                if env_vars.group_by and group_name:
-                    file.write(f"\n### {group_name}\n\n")
-
-                # First write the header
-                file.write("|")
-                for column in columns:
-                    file.write(f" {column} |")
-                file.write("\n")
-
-                # Then write the column dividers
-                file.write("|")
-                for _ in columns:
-                    file.write(" --- |")
-                file.write("\n")
-
-                # Then write the issues/pr/discussions row by row
-                for issue in group_issues_list:
-                    # Replace the vertical bar with the HTML entity
-                    issue.title = issue.title.replace("|", "&#124;")
-                    # Replace any whitespace
-                    issue.title = issue.title.strip()
-
-                    endpoint = ghe.removeprefix("https://") if ghe else "github.com"
-                    if non_mentioning_links:
-                        file.write(
-                            f"| {issue.title} | "
-                            f"{issue.html_url}".replace(
-                                f"https://{endpoint}", f"https://www.{endpoint}"
-                            )
-                            + " |"
-                        )
-                    else:
-                        file.write(f"| {issue.title} | {issue.html_url} |")
-                    if "Assignee" in columns:
-                        if issue.assignees:
-                            assignee_links = [
-                                f"[{assignee}](https://{endpoint}/{assignee})"
-                                for assignee in issue.assignees
-                            ]
-                            file.write(f" {', '.join(assignee_links)} |")
-                        else:
-                            file.write(" None |")
-                    if "Author" in columns:
-                        file.write(
-                            f" [{issue.author}](https://{endpoint}/{issue.author}) |"
-                        )
-                    if "Time to first response" in columns:
-                        file.write(f" {issue.time_to_first_response} |")
-                    if "Time to close" in columns:
-                        file.write(f" {issue.time_to_close} |")
-                    if "Time to answer" in columns:
-                        file.write(f" {issue.time_to_answer} |")
-                    if "Time in draft" in columns:
-                        file.write(f" {issue.time_in_draft} |")
-                    if labels and issue.label_metrics:
-                        for label in labels:
-                            if f"Time spent in {label}" in columns:
-                                file.write(f" {issue.label_metrics[label]} |")
-                    if "Created At" in columns:
-                        file.write(f" {issue.created_at} |")
-                    if "Status" in columns:
-                        file.write(f" {issue.status} |")
-                    if "PR Comments" in columns:
-                        file.write(f" {issue.pr_comment_count or 'N/A'} |")
-                    file.write("\n")
-                file.write("\n")
         file.write("_This report was generated with the \
 [Issue Metrics Action](https://github.com/github-community-projects/issue-metrics)_\n")
         if search_query:
