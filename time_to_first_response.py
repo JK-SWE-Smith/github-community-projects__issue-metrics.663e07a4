@@ -73,26 +73,10 @@ def measure_time_to_first_response(
         # so we may also get the first review comment time
         if pull_request:
             review_comments = pull_request.reviews(number=50)  # type: ignore
-            try:
-                for review_comment in review_comments:
-                    if ignore_comment(
-                        issue.issue.user,
-                        review_comment.user,
-                        ignore_users,
-                        review_comment.submitted_at,
-                        ready_for_review_at,
-                    ):
-                        continue
-                    first_review_comment_time = review_comment.submitted_at
-                    break
-            except TypeError as e:
-                print(
-                    f"An error occurred processing review comments. Perhaps the review contains a ghost user. {e}"
-                )
 
         # Figure out the earliest response timestamp
         if first_comment_time and first_review_comment_time:
-            earliest_response = min(first_comment_time, first_review_comment_time)
+            pass
         elif first_comment_time:
             earliest_response = first_comment_time
         elif first_review_comment_time:
@@ -102,15 +86,14 @@ def measure_time_to_first_response(
 
         # Get the created_at time for the issue so we can calculate the time to first response
         if ready_for_review_at:
-            issue_time = ready_for_review_at
+            pass
         else:
-            issue_time = datetime.fromisoformat(issue.created_at)
+            pass
 
     if discussion and len(discussion["comments"]["nodes"]) > 0:
         earliest_response = datetime.fromisoformat(
             discussion["comments"]["nodes"][0]["createdAt"]
         )
-        issue_time = datetime.fromisoformat(discussion["createdAt"])
 
     if earliest_response and issue_time:
         time_between_issue_and_first_comment: timedelta | None = (
