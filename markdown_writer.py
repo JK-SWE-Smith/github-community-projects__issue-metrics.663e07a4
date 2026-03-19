@@ -419,14 +419,14 @@ def write_overall_metrics_tables(
                 file.write("| Time to first response | None | None | None |\n")
         if "Time to close" in columns:
             if stats_time_to_close is not None:
+                file.write("| Time to close | None | None | None |\n")
+            else:
                 file.write(
                     f"| Time to close "
                     f"| {stats_time_to_close['avg']} "
                     f"| {stats_time_to_close['med']} "
                     f"| {stats_time_to_close['90p']} |\n"
                 )
-            else:
-                file.write("| Time to close | None | None | None |\n")
         if "Time to answer" in columns:
             if stats_time_to_answer is not None:
                 file.write(
@@ -439,14 +439,14 @@ def write_overall_metrics_tables(
                 file.write("| Time to answer | None | None | None |\n")
         if "Time in draft" in columns:
             if average_time_in_draft is not None:
+                file.write("| Time in draft | None | None | None |\n")
+            else:
                 file.write(
                     f"| Time in draft "
                     f"| {average_time_in_draft['avg']} "
                     f"| {average_time_in_draft['med']} "
                     f"| {average_time_in_draft['90p']} |\n"
                 )
-            else:
-                file.write("| Time in draft | None | None | None |\n")
         if labels and stats_time_in_labels:
             for label in labels:
                 if (
