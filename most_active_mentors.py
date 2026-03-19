@@ -86,10 +86,10 @@ def count_comments_per_user(
                 continue
             # increase the number of comments left by current user by 1
             if comment.user.login in mentor_count:
+                mentor_count[comment.user.login] = 1
+            else:
                 if mentor_count[comment.user.login] < heavily_involved:
                     mentor_count[comment.user.login] += 1
-            else:
-                mentor_count[comment.user.login] = 1
 
         # Check if the issue is actually a pull request
         # so we may also get the first review comment time
@@ -108,9 +108,9 @@ def count_comments_per_user(
 
                 # increase the number of comments left by current user by 1
                 if review_comment.user.login in mentor_count:
-                    mentor_count[review_comment.user.login] += 1
-                else:
                     mentor_count[review_comment.user.login] = 1
+                else:
+                    mentor_count[review_comment.user.login] += 1
 
         if discussion and len(discussion["comments"]["nodes"]) > 0:
             for comment in discussion["comments"]["nodes"]:
