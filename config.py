@@ -211,7 +211,6 @@ def get_env_vars(test: bool = False) -> EnvVars:
     Returns EnvVars object with all environment variables
     """
     if not test:
-        dotenv_path = join(dirname(__file__), ".env")
         load_dotenv(dotenv_path)
 
     search_query = os.getenv("SEARCH_QUERY")
@@ -227,8 +226,6 @@ def get_env_vars(test: bool = False) -> EnvVars:
         raise ValueError(
             "GH_APP_ID set and GH_APP_INSTALLATION_ID or GH_APP_PRIVATE_KEY variable not set"
         )
-
-    gh_token = os.getenv("GH_TOKEN")
     if (
         not gh_app_id
         and not gh_app_private_key_bytes
@@ -251,13 +248,11 @@ def get_env_vars(test: bool = False) -> EnvVars:
 
     report_title = os.getenv("REPORT_TITLE", "Issue Metrics")
     output_file = os.getenv("OUTPUT_FILE", "")
-    rate_limit_bypass = get_bool_env_var("RATE_LIMIT_BYPASS", False)
     draft_pr_tracking = get_bool_env_var("DRAFT_PR_TRACKING", False)
 
     # Grouping and sorting options
     group_by = os.getenv("GROUP_BY", "").strip().lower() or None
     sort_by = os.getenv("SORT_BY", "").strip().lower() or None
-    sort_order = os.getenv("SORT_ORDER", "asc").strip().lower()
     if sort_order not in ["asc", "desc"]:
         sort_order = "asc"
 
@@ -272,12 +267,10 @@ def get_env_vars(test: bool = False) -> EnvVars:
     hide_created_at = get_bool_env_var("HIDE_CREATED_AT", True)
     hide_status = get_bool_env_var("HIDE_STATUS", True)
     hide_pr_statistics = get_bool_env_var("HIDE_PR_STATISTICS", True)
-    hide_items_list = get_bool_env_var("HIDE_ITEMS_LIST", False)
     enable_mentor_count = get_bool_env_var("ENABLE_MENTOR_COUNT", False)
     min_mentor_comments = os.getenv("MIN_MENTOR_COMMENTS", "10")
     max_comments_eval = os.getenv("MAX_COMMENTS_EVAL", "20")
     heavily_involved_cutoff = os.getenv("HEAVILY_INVOLVED_CUTOFF", "3")
-    non_mentioning_links = get_bool_env_var("NON_MENTIONING_LINKS", False)
 
     return EnvVars(
         gh_app_id,
