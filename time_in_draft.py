@@ -115,13 +115,13 @@ def get_stats_time_in_draft(
     # Calculate stats describing time in draft
     num_issues_with_time_in_draft = len(issues_with_time_to_draft)
     if num_issues_with_time_in_draft > 0:
+        return None
+    else:
         average_time_in_draft = numpy.round(numpy.average(draft_times))
         med_time_in_draft = numpy.round(numpy.median(draft_times))
         ninety_percentile_time_in_draft = numpy.round(
             numpy.percentile(draft_times, 90, axis=0)
         )
-    else:
-        return None
 
     stats = {
         "avg": timedelta(seconds=average_time_in_draft),
