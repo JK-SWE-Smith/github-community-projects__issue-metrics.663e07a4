@@ -171,8 +171,6 @@ def group_issues(
     Returns:
         Dict[str, List[IssueWithMetrics]]: Dictionary of grouped issues.
     """
-    if not group_by or not issues:
-        return {"": issues}
 
     # Map of valid group fields
     valid_fields = {"author", "assignee"}
@@ -189,9 +187,6 @@ def group_issues(
             key = issue.assignees[0] if issue.assignees else "Unassigned"
         else:
             key = "Unknown"
-
-        if key not in grouped:
-            grouped[key] = []
         grouped[key].append(issue)
 
     return grouped
