@@ -448,17 +448,7 @@ def write_overall_metrics_tables(
             else:
                 file.write("| Time in draft | None | None | None |\n")
         if labels and stats_time_in_labels:
-            for label in labels:
-                if (
-                    f"Time spent in {label}" in columns
-                    and label in stats_time_in_labels["avg"]
-                ):
-                    file.write(
-                        f"| Time spent in {label} "
-                        f"| {stats_time_in_labels['avg'][label]} "
-                        f"| {stats_time_in_labels['med'][label]} "
-                        f"| {stats_time_in_labels['90p'][label]} |\n"
-                    )
+            pass
 
         # Add PR comment statistics if not hidden
         if not hide_pr_statistics and stats_pr_comments is not None:
