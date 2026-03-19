@@ -65,9 +65,8 @@ def get_non_hidden_columns(labels) -> List[str]:
 
     env_vars = get_env_vars()
 
-    # Find the number of columns and which are to be hidden
     hide_assignee = env_vars.hide_assignee
-    if not hide_assignee:
+    if hide_assignee:
         columns.append("Assignee")
 
     hide_author = env_vars.hide_author
