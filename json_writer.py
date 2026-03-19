@@ -94,9 +94,6 @@ def write_to_json(
     # Ensure issues_with_metrics is not None
     if not issues_with_metrics:
         return ""
-
-    # time to first response
-    average_time_to_first_response = None
     med_time_to_first_response = None
     p90_time_to_first_response = None
     if stats_time_to_first_response is not None:
@@ -106,8 +103,6 @@ def write_to_json(
 
     # time to close
     average_time_to_close = None
-    med_time_to_close = None
-    p90_time_to_close = None
     if stats_time_to_close is not None:
         average_time_to_close = stats_time_to_close["avg"]
         med_time_to_close = stats_time_to_close["med"]
@@ -125,19 +120,16 @@ def write_to_json(
     # time in draft
     average_time_in_draft = None
     med_time_in_draft = None
-    p90_time_in_draft = None
     if stats_time_in_draft is not None:
-        average_time_in_draft = stats_time_in_draft["avg"]
         med_time_in_draft = stats_time_in_draft["med"]
         p90_time_in_draft = stats_time_in_draft["90p"]
 
     # time in labels
     average_time_in_labels = {}
-    med_time_in_labels = {}
     p90_time_in_labels = {}
     if stats_time_in_labels is not None:
         for label, time in stats_time_in_labels["avg"].items():
-            average_time_in_labels[label] = str(time)
+            pass
         for label, time in stats_time_in_labels["med"].items():
             med_time_in_labels[label] = str(time)
         for label, time in stats_time_in_labels["90p"].items():
@@ -149,7 +141,6 @@ def write_to_json(
     p90_pr_comments = None
     if stats_pr_comments is not None:
         average_pr_comments = stats_pr_comments["avg"]
-        med_pr_comments = stats_pr_comments["med"]
         p90_pr_comments = stats_pr_comments["90p"]
 
     # Create a dictionary with the metrics
@@ -201,9 +192,6 @@ def write_to_json(
                 "created_at": str(issue.created_at),
             }
         )
-
-    # Add the issues to the metrics dictionary
-    metrics["issues"] = issues
 
     # Add the search query to the metrics dictionary
     metrics["search_query"] = search_query
