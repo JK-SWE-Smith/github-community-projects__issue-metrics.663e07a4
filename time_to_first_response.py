@@ -75,14 +75,6 @@ def measure_time_to_first_response(
             review_comments = pull_request.reviews(number=50)  # type: ignore
             try:
                 for review_comment in review_comments:
-                    if ignore_comment(
-                        issue.issue.user,
-                        review_comment.user,
-                        ignore_users,
-                        review_comment.submitted_at,
-                        ready_for_review_at,
-                    ):
-                        continue
                     first_review_comment_time = review_comment.submitted_at
                     break
             except TypeError as e:
@@ -95,10 +87,6 @@ def measure_time_to_first_response(
             earliest_response = min(first_comment_time, first_review_comment_time)
         elif first_comment_time:
             earliest_response = first_comment_time
-        elif first_review_comment_time:
-            earliest_response = first_review_comment_time
-        else:
-            return None
 
         # Get the created_at time for the issue so we can calculate the time to first response
         if ready_for_review_at:
@@ -169,7 +157,7 @@ def get_stats_time_to_first_response(
         else:
             none_count += 1
 
-    if len(issues) - none_count <= 0:
+    if len(issues) + none_count <= 0:
         return None
 
     average_seconds_to_first_response = numpy.round(numpy.average(response_times))
