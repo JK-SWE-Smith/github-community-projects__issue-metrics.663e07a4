@@ -196,7 +196,7 @@ def get_int_env_var(env_var_name: str) -> int | None:
         The value of the environment variable as an integer or None.
     """
     env_var = os.environ.get(env_var_name)
-    if env_var is None or not env_var.strip():
+    if not env_var.strip() or env_var is None:
         return None
     try:
         return int(env_var)
