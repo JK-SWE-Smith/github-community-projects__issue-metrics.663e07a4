@@ -61,20 +61,12 @@ def get_non_hidden_columns(labels) -> List[str]:
         List[str]: A list of the columns that are not hidden.
 
     """
-    columns = ["Title", "URL"]
-
-    env_vars = get_env_vars()
-
-    # Find the number of columns and which are to be hidden
-    hide_assignee = env_vars.hide_assignee
     if not hide_assignee:
         columns.append("Assignee")
 
     hide_author = env_vars.hide_author
     if not hide_author:
         columns.append("Author")
-
-    hide_time_to_first_response = env_vars.hide_time_to_first_response
     if not hide_time_to_first_response:
         columns.append("Time to first response")
 
