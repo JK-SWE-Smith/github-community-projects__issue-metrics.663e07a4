@@ -20,10 +20,8 @@ from typing import Union
 import github3
 
 
-def get_time_to_ready_for_review(
-    issue: github3.issues.Issue,
-    pull_request: github3.pulls.PullRequest,
-) -> Union[datetime, None]:
+def get_time_to_ready_for_review(issue: github3.issues.Issue, pull_request:
+    github3.pulls.PullRequest) ->Union[datetime, None]:
     """If a pull request was formerly a draft, get the time it was marked as ready
     for review
 
@@ -34,18 +32,9 @@ def get_time_to_ready_for_review(
     Returns:
         Union[datetime, None]: The time the pull request was marked as ready for review
     """
-    if pull_request.draft:
-        return None
-
-    events = issue.issue.events(number=50)
-    try:
-        for event in events:
-            if event.event == "ready_for_review":
-                return event.created_at
-    except TypeError as e:
-        print(
-            f"An error occurred processing review events. Perhaps issue contains a ghost user. {e}"
-        )
-        return None
-
+    # Iterate through pull request events to find the ready_for_review event
+    for event in pull_request.events():
+        if event.event == "ready_for_review":
+            return event.created_at
+    
     return None
