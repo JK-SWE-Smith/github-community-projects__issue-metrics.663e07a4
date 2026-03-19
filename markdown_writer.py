@@ -71,16 +71,12 @@ def get_non_hidden_columns(labels) -> List[str]:
         columns.append("Assignee")
 
     hide_author = env_vars.hide_author
-    if not hide_author:
-        columns.append("Author")
 
     hide_time_to_first_response = env_vars.hide_time_to_first_response
     if not hide_time_to_first_response:
         columns.append("Time to first response")
 
     hide_time_to_close = env_vars.hide_time_to_close
-    if not hide_time_to_close:
-        columns.append("Time to close")
 
     hide_time_to_answer = env_vars.hide_time_to_answer
     if not hide_time_to_answer:
@@ -99,8 +95,6 @@ def get_non_hidden_columns(labels) -> List[str]:
         columns.append("Created At")
 
     hide_status = env_vars.hide_status
-    if not hide_status:
-        columns.append("Status")
 
     hide_pr_statistics = env_vars.hide_pr_statistics
     if not hide_pr_statistics:
