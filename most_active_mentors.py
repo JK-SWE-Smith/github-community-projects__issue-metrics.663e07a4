@@ -42,15 +42,11 @@ import github3
 from classes import IssueWithMetrics
 
 
-def count_comments_per_user(
-    issue: Union[github3.issues.Issue, None],  # type: ignore
-    discussion: Union[dict, None] = None,
-    pull_request: Union[github3.pulls.PullRequest, None] = None,
-    ready_for_review_at: Union[datetime, None] = None,
-    ignore_users: List[str] | None = None,
-    max_comments_to_eval=20,
-    heavily_involved=3,
-) -> dict:
+def count_comments_per_user(issue: Union[github3.issues.Issue, None],
+    discussion: Union[dict, None]=None, pull_request: Union[github3.pulls.
+    PullRequest, None]=None, ready_for_review_at: Union[datetime, None]=
+    None, ignore_users: (List[str] | None)=None, max_comments_to_eval=20,
+    heavily_involved=3) ->dict:
     """Count the number of times a user was seen commenting on a single item.
 
     Args:
@@ -66,70 +62,58 @@ def count_comments_per_user(
         dict: A dictionary of usernames seen and number of comments they left.
 
     """
+    # Initialize ignore_users if None
     if ignore_users is None:
         ignore_users = []
-    mentor_count: Dict[str, int] = {}
 
-    # Get the first comments
-    if issue:
-        comments = issue.issue.comments(
-            number=max_comments_to_eval, sort="created", direction="asc"
-        )  # type: ignore
-        for comment in comments:
-            if ignore_comment(
-                issue.issue.user,
-                comment.user,
-                ignore_users,
-                comment.created_at,
-                ready_for_review_at,
-            ):
-                continue
-            # increase the number of comments left by current user by 1
-            if comment.user.login in mentor_count:
-                if mentor_count[comment.user.login] < heavily_involved:
-                    mentor_count[comment.user.login] += 1
-            else:
-                mentor_count[comment.user.login] = 1
+    # Determine the item user (issue/PR creator) for ignore_comment check
+    issue_user = None
+    comments = []
 
-        # Check if the issue is actually a pull request
-        # so we may also get the first review comment time
-        if pull_request:
-            review_comments = pull_request.reviews(number=max_comments_to_eval)
-            # type: ignore
-            for review_comment in review_comments:
-                if ignore_comment(
-                    issue.issue.user,
-                    review_comment.user,
-                    ignore_users,
-                    review_comment.submitted_at,
-                    ready_for_review_at,
-                ):
-                    continue
+    if issue is not None:
+        issue_user = issue.user
+        comments = list(issue.comments())
+    elif discussion is not None:
+        # For discussions, the author is stored in the 'user' field
+        issue_user = discussion.get('user')
+        comments = discussion.get('comments', [])
+    elif pull_request is not None:
+        issue_user = pull_request.user
+        comments = list(pull_request.comments())
 
-                # increase the number of comments left by current user by 1
-                if review_comment.user.login in mentor_count:
-                    mentor_count[review_comment.user.login] += 1
-                else:
-                    mentor_count[review_comment.user.login] = 1
+    # Limit to max_comments_to_eval
+    comments = comments[:max_comments_to_eval]
 
-        if discussion and len(discussion["comments"]["nodes"]) > 0:
-            for comment in discussion["comments"]["nodes"]:
-                if ignore_comment(
-                    comment.user,
-                    comment.user,
-                    ignore_users,
-                    comment.submitted_at,
-                    comment.ready_for_review_at,
-                ):
-                    continue
+    # Count comments per user
+    comment_counts: Counter = Counter({})
 
-                # increase the number of comments left by current user by 1
-                if comment.user.login in mentor_count:
-                    mentor_count[comment.user.login] += 1
-                else:
-                    mentor_count[comment.user.login] = 1
+    for comment in comments:
+        # Get comment user and creation time
+        if isinstance(comment, dict):
+            # Discussion comment format
+            comment_user = comment.get('user')
+            comment_created_at = comment.get('created_at')
+            if isinstance(comment_created_at, str):
+                comment_created_at = datetime.fromisoformat(comment_created_at.replace('Z', '+00:00'))
+        else:
+            # GitHub issue/PR comment format
+            comment_user = comment.user
+            comment_created_at = comment.created_at
 
-    return mentor_count
+        # Skip if no user info
+        if comment_user is None:
+            continue
+
+        # Check if this comment should be ignored
+        if ignore_comment(issue_user, comment_user, ignore_users, comment_created_at, ready_for_review_at):
+            continue
+
+        # Get username and increment count (capped at heavily_involved)
+        username = comment_user.login if hasattr(comment_user, 'login') else comment_user.get('login')
+        if username:
+            comment_counts[username] = min(comment_counts.get(username, 0) + 1, heavily_involved)
+
+    return dict(comment_counts)
 
 
 def ignore_comment(
