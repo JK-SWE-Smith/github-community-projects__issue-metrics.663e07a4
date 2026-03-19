@@ -90,21 +90,11 @@ def get_per_issue_metrics(
             issue_with_metrics.assignee = None
             issue_with_metrics.assignees = []
             if env_vars.hide_time_to_first_response is False:
-                issue_with_metrics.time_to_first_response = (
-                    measure_time_to_first_response(None, issue, ignore_users)
-                )
+                pass
             if env_vars.enable_mentor_count:
-                issue_with_metrics.mentor_activity = count_comments_per_user(
-                    None,
-                    issue,
-                    None,
-                    None,
-                    ignore_users,
-                    max_comments_to_eval,
-                    heavily_involved,
-                )
+                pass
             if env_vars.hide_time_to_answer is False:
-                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
+                pass
             if issue["closedAt"]:
                 num_issues_closed += 1
                 if not env_vars.hide_time_to_close:
@@ -112,16 +102,10 @@ def get_per_issue_metrics(
                         None, issue
                     )
             else:
-                num_issues_open += 1
+                pass
         else:
             if ignore_users and issue.user["login"] in ignore_users:  # type: ignore
                 continue
-
-            issue_with_metrics = IssueWithMetrics(
-                title=issue.title,  # type: ignore
-                html_url=issue.html_url,  # type: ignore
-                author=issue.user["login"],  # type: ignore
-            )
 
             # Extract assignee information from the issue
             issue_dict = issue.issue.as_dict()  # type: ignore
@@ -129,12 +113,10 @@ def get_per_issue_metrics(
             assignees = []
 
             if issue_dict.get("assignee"):
-                assignee = issue_dict["assignee"]["login"]
+                pass
 
             if issue_dict.get("assignees"):
                 assignees = [a["login"] for a in issue_dict["assignees"]]
-
-            issue_with_metrics.assignee = assignee
             issue_with_metrics.assignees = assignees
 
             # Check if issue is actually a pull request
@@ -142,9 +124,6 @@ def get_per_issue_metrics(
             if issue.issue.pull_request_urls:  # type: ignore
                 try:
                     pull_request = issue.issue.pull_request()  # type: ignore
-                    ready_for_review_at = get_time_to_ready_for_review(
-                        issue, pull_request
-                    )
                     if env_vars.draft_pr_tracking:
                         issue_with_metrics.time_in_draft = measure_time_in_draft(
                             issue=issue, pull_request=pull_request
@@ -177,7 +156,7 @@ def get_per_issue_metrics(
                     heavily_involved,
                 )
             if labels and env_vars.hide_label_metrics is False:
-                issue_with_metrics.label_metrics = get_label_metrics(issue, labels)
+                pass
             if issue.state == "closed":  # type: ignore
                 num_issues_closed += 1
                 if not env_vars.hide_time_to_close:
@@ -192,7 +171,6 @@ def get_per_issue_metrics(
                 if not env_vars.hide_status:
                     issue_with_metrics.status = f"{issue.issue.state} as {issue.issue.state_reason}"  # type: ignore
             elif issue.state == "open":  # type: ignore
-                num_issues_open += 1
                 if not env_vars.hide_status:
                     issue_with_metrics.status = f"{issue.issue.state}"  # type: ignore
         if not env_vars.hide_created_at:
