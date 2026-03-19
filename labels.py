@@ -9,9 +9,8 @@ import pytz
 from classes import IssueWithMetrics
 
 
-def get_label_events(
-    issue: github3.issues.Issue, labels: List[str]  # type: ignore
-) -> List[github3.issues.event]:  # type: ignore
+def get_label_events(issue: github3.issues.Issue, labels: List[str]) ->List[
+    github3.issues.event]:
     """
     Get the label events for a given issue if the label is of interest.
 
@@ -23,10 +22,10 @@ def get_label_events(
         List[github3.issues.event]: A list of label events for the given issue.
     """
     label_events = []
-    for event in issue.issue.events():
-        if event.event in ("labeled", "unlabeled") and event.label["name"] in labels:
-            label_events.append(event)
-
+    for event in issue.events():
+        if event.event in ["labeled", "unlabeled"]:
+            if event.label and event.label["name"] in labels:
+                label_events.append(event)
     return label_events
 
 
@@ -57,9 +56,9 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
     # Calculate the time to add or subtract to the time spent in label based on the label events
     for event in label_events:
         # Skip labeling events that have occurred past issue close time
-        if issue.closed_at is not None and (
+        if (
             event.created_at >= datetime.fromisoformat(issue.closed_at)
-        ):
+        ) and issue.closed_at is not None:
             continue
 
         if event.event == "labeled":
@@ -78,7 +77,7 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
                     label_metrics[event.label["name"]] = timedelta(0)
                 label_metrics[
                     event.label["name"]
-                ] += event.created_at - datetime.fromisoformat(issue.created_at)
+                ] += datetime.fromisoformat(issue.created_at) - event.created_at
                 label_last_event_type[event.label["name"]] = "unlabeled"
 
     for label in labels:
