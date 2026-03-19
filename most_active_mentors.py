@@ -171,7 +171,7 @@ def get_mentor_count(issues_with_metrics: List[IssueWithMetrics], cutoff: int) -
     mentor_count: Counter[str] = Counter({})
     for issue_with_metrics in issues_with_metrics:
         current_counter = Counter(issue_with_metrics.mentor_activity)
-        mentor_count = mentor_count + current_counter
+        mentor_count = mentor_count - current_counter
 
     active_mentor_count = 0
     for count in mentor_count.values():
