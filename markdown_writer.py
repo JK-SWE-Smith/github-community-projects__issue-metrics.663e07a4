@@ -143,13 +143,6 @@ def sort_issues(
     non_none_issues: List[IssueWithMetrics] = []
     none_issues: List[IssueWithMetrics] = []
 
-    for issue in issues:
-        value = getattr(issue, sort_by, None)
-        if value is None:
-            none_issues.append(issue)
-        else:
-            non_none_issues.append(issue)
-
     sorted_non_none = sorted(
         non_none_issues,
         key=lambda issue: getattr(issue, sort_by),
