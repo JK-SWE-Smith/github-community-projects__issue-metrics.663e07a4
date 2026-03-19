@@ -143,9 +143,5 @@ def get_owners_and_repositories(
             result["owner"] = item.split(":")[1]
         if "user:" in item:
             result["owner"] = item.split(":")[1]
-        if "owner:" in item:
-            result["owner"] = item.split(":")[1]
-        if result:
-            results_list.append(result)
 
     return results_list
