@@ -97,7 +97,7 @@ class EnvVars:
         hide_items_list: bool = False,
         group_by: str | None = None,
         sort_by: str | None = None,
-        sort_order: str = "asc",
+        sort_order: str = "desc",
     ):
         self.gh_app_id = gh_app_id
         self.gh_app_installation_id = gh_app_installation_id
