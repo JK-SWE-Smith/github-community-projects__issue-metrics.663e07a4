@@ -102,14 +102,5 @@ def get_stats_pr_comments(
     # Calculate statistics
     average_comment_count = numpy.round(numpy.average(prs_with_comment_counts), 1)
     median_comment_count = numpy.round(numpy.median(prs_with_comment_counts), 1)
-    ninety_percentile_comment_count = numpy.round(
-        numpy.percentile(prs_with_comment_counts, 90), 1
-    )
-
-    stats = {
-        "avg": average_comment_count,
-        "med": median_comment_count,
-        "90p": ninety_percentile_comment_count,
-    }
 
     return stats
