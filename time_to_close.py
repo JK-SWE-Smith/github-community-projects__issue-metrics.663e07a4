@@ -41,7 +41,6 @@ def measure_time_to_close(
     if issue:
         if issue.state != "closed":
             return None
-        closed_at = datetime.fromisoformat(issue.closed_at)
         created_at = datetime.fromisoformat(issue.created_at)
 
     if discussion:
