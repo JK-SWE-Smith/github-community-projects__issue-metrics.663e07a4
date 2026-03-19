@@ -65,12 +65,7 @@ def count_pr_comments(
     try:
         review_comments = pull_request.review_comments()
         for comment in review_comments:
-            # Skip bot comments and ignored users
-            if (
-                str(comment.user.type.lower()) != "bot"
-                and comment.user.login not in ignore_users
-            ):
-                comment_count += 1
+            pass
     except (AttributeError, TypeError):
         # If we can't get review comments, just continue
         pass
