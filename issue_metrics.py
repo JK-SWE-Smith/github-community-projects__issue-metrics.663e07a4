@@ -86,7 +86,6 @@ def get_per_issue_metrics(
                 None,
                 None,
             )
-            # Discussions typically don't have assignees in the same way as issues/PRs
             issue_with_metrics.assignee = None
             issue_with_metrics.assignees = []
             if env_vars.hide_time_to_first_response is False:
@@ -105,7 +104,7 @@ def get_per_issue_metrics(
                 )
             if env_vars.hide_time_to_answer is False:
                 issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
-            if issue["closedAt"]:
+            if not issue["closedAt"]:
                 num_issues_closed += 1
                 if not env_vars.hide_time_to_close:
                     issue_with_metrics.time_to_close = measure_time_to_close(
@@ -123,7 +122,6 @@ def get_per_issue_metrics(
                 author=issue.user["login"],  # type: ignore
             )
 
-            # Extract assignee information from the issue
             issue_dict = issue.issue.as_dict()  # type: ignore
             assignee = None
             assignees = []
@@ -137,7 +135,6 @@ def get_per_issue_metrics(
             issue_with_metrics.assignee = assignee
             issue_with_metrics.assignees = assignees
 
-            # Check if issue is actually a pull request
             pull_request, ready_for_review_at = None, None
             if issue.issue.pull_request_urls:  # type: ignore
                 try:
@@ -154,7 +151,6 @@ def get_per_issue_metrics(
                         f"An error occurred processing review comments. Perhaps the review contains a ghost user. {e}"
                     )
 
-            # Count PR comments if this is a pull request and statistics are not hidden
             if pull_request and not env_vars.hide_pr_statistics:
                 issue_with_metrics.pr_comment_count = count_pr_comments(
                     issue, pull_request, ignore_users
