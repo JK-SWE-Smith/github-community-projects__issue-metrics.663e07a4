@@ -120,9 +120,7 @@ def print_error_messages(error: github3.exceptions):
             print(f"Error: {e.get('message')}")
 
 
-def get_owners_and_repositories(
-    search_query: str,
-) -> List[dict]:
+def get_owners_and_repositories(search_query: str) -> List[dict]:
     """Get the owners and repositories from the search query.
 
     Args:
@@ -132,20 +130,26 @@ def get_owners_and_repositories(
         List[dict]: A list of dictionaries of owners and repositories.
 
     """
-    search_query_split = search_query.split(" ")
-    results_list = []
-    for item in search_query_split:
-        result = {}
-        if "repo:" in item and "/" in item:
-            result["owner"] = item.split(":")[1].split("/")[0]
-            result["repository"] = item.split(":")[1].split("/")[1]
-        if "org:" in item or "owner:" in item or "user:" in item:
-            result["owner"] = item.split(":")[1]
-        if "user:" in item:
-            result["owner"] = item.split(":")[1]
-        if "owner:" in item:
-            result["owner"] = item.split(":")[1]
-        if result:
-            results_list.append(result)
-
-    return results_list
+    owners_and_repositories = []
+    
+    # Split the search query by spaces to get individual terms
+    terms = search_query.split()
+    
+    for term in terms:
+        # Check if the term starts with repo:
+        if term.startswith('repo:'):
+            # Extract the owner/repository part
+            repo_part = term[5:]  # Remove 'repo:' prefix
+            
+            # Split by '/' to get owner and repository
+            if '/' in repo_part:
+                parts = repo_part.split('/')
+                if len(parts) >= 2:
+                    owner = parts[0]
+                    repository = parts[1]
+                    owners_and_repositories.append({
+                        'owner': owner,
+                        'repository': repository
+                    })
+    
+    return owners_and_repositories
