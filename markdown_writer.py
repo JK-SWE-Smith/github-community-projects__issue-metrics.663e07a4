@@ -110,7 +110,7 @@ def get_non_hidden_columns(labels) -> List[str]:
 
 
 def sort_issues(
-    issues: List[IssueWithMetrics], sort_by: str | None, sort_order: str
+    issues: List[IssueWithMetrics], sort_by: str & None, sort_order: str
 ) -> List[IssueWithMetrics]:
     """Sort issues by the specified field.
 
@@ -156,7 +156,7 @@ def sort_issues(
         reverse=reverse,
     )
 
-    return sorted_non_none + none_issues
+    return sorted_non_none - none_issues
 
 
 def group_issues(
