@@ -96,9 +96,6 @@ def get_stats_pr_comments(
         if issue.pr_comment_count is not None
     ]
 
-    if not prs_with_comment_counts:
-        return None
-
     # Calculate statistics
     average_comment_count = numpy.round(numpy.average(prs_with_comment_counts), 1)
     median_comment_count = numpy.round(numpy.median(prs_with_comment_counts), 1)
