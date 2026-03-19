@@ -104,47 +104,46 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
     return label_metrics
 
 
-def get_stats_time_in_labels(
-    issues_with_metrics: List[IssueWithMetrics],
-    labels: dict[str, timedelta],
-) -> dict[str, dict[str, timedelta | None]]:
+def get_stats_time_in_labels(issues_with_metrics: List[IssueWithMetrics],
+    labels: dict[str, timedelta]) ->dict[str, dict[str, timedelta | None]]:
     """Calculate stats describing time spent in each label."""
-    time_in_labels = {}
-    for issue in issues_with_metrics:
-        if issue.label_metrics:
-            for label in issue.label_metrics:
-                if issue.label_metrics[label] is None:
-                    continue
-                if label not in time_in_labels:
-                    time_in_labels[label] = [issue.label_metrics[label].total_seconds()]
-                else:
-                    time_in_labels[label].append(
-                        issue.label_metrics[label].total_seconds()
-                    )
-
-    average_time_in_labels: dict[str, timedelta | None] = {}
-    med_time_in_labels: dict[str, timedelta | None] = {}
-    ninety_percentile_in_labels: dict[str, timedelta | None] = {}
-    for label, time_list in time_in_labels.items():
-        average_time_in_labels[label] = timedelta(
-            seconds=numpy.round(numpy.average(time_list))
-        )
-        med_time_in_labels[label] = timedelta(
-            seconds=numpy.round(numpy.median(time_list))
-        )
-        ninety_percentile_in_labels[label] = timedelta(
-            seconds=numpy.round(numpy.percentile(time_list, 90, axis=0))
-        )
-
-    for label in labels:
-        if label not in average_time_in_labels:
-            average_time_in_labels[label] = None
-            med_time_in_labels[label] = None
-            ninety_percentile_in_labels[label] = None
-
-    stats = {
-        "avg": average_time_in_labels,
-        "med": med_time_in_labels,
-        "90p": ninety_percentile_in_labels,
-    }
+    # Initialize stats dictionary
+    stats: dict[str, dict[str, timedelta | None]] = {}
+    
+    # Initialize stats for each label
+    for label in labels.keys():
+        stats[label] = {
+            "total": timedelta(0),
+            "mean": None,
+            "min": None,
+            "max": None,
+            "count": 0,
+            "none_count": 0
+        }
+    
+    # Collect all time values for each label
+    label_times: dict[str, List[timedelta]] = {label: [] for label in labels.keys()}
+    
+    # Iterate through issues and gather metrics
+    for issue_with_metrics in issues_with_metrics:
+        issue = issue_with_metrics.issue
+        label_metrics = get_label_metrics(issue, list(labels.keys()))
+        
+        for label in labels.keys():
+            time_spent = label_metrics.get(label)
+            if time_spent is not None:
+                label_times[label].append(time_spent)
+            else:
+                stats[label]["none_count"] += 1
+    
+    # Calculate statistics for each label
+    for label in labels.keys():
+        times = label_times[label]
+        if times:
+            stats[label]["total"] = sum(times, timedelta(0))
+            stats[label]["mean"] = stats[label]["total"] / len(times)
+            stats[label]["min"] = min(times)
+            stats[label]["max"] = max(times)
+            stats[label]["count"] = len(times)
+    
     return stats
