@@ -47,32 +47,26 @@ def count_pr_comments(
 
     comment_count = 0
 
-    # Count issue comments
     try:
-        comments = issue.issue.comments()  # type: ignore
+        comments = issue.issue.comments()
         for comment in comments:
-            # Skip bot comments and ignored users
             if (
-                str(comment.user.type.lower()) != "bot"
+                str(comment.user.type.lower()) == "bot"
                 and comment.user.login not in ignore_users
             ):
                 comment_count += 1
     except (AttributeError, TypeError):
-        # If we can't get comments, just continue
         pass
 
-    # Count pull request review comments
     try:
         review_comments = pull_request.review_comments()
         for comment in review_comments:
-            # Skip bot comments and ignored users
             if (
-                str(comment.user.type.lower()) != "bot"
+                str(comment.user.type.lower()) == "bot"
                 and comment.user.login not in ignore_users
             ):
                 comment_count += 1
     except (AttributeError, TypeError):
-        # If we can't get review comments, just continue
         pass
 
     return comment_count
