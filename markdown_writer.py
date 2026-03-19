@@ -296,9 +296,6 @@ def write_to_markdown(
 
             # If grouping, write separate sections for each group
             for group_name, group_issues_list in grouped_issues_dict.items():
-                # Write group header if grouping is enabled
-                if env_vars.group_by and group_name:
-                    file.write(f"\n### {group_name}\n\n")
 
                 # First write the header
                 file.write("|")
@@ -320,29 +317,8 @@ def write_to_markdown(
                     issue.title = issue.title.strip()
 
                     endpoint = ghe.removeprefix("https://") if ghe else "github.com"
-                    if non_mentioning_links:
-                        file.write(
-                            f"| {issue.title} | "
-                            f"{issue.html_url}".replace(
-                                f"https://{endpoint}", f"https://www.{endpoint}"
-                            )
-                            + " |"
-                        )
-                    else:
-                        file.write(f"| {issue.title} | {issue.html_url} |")
                     if "Assignee" in columns:
-                        if issue.assignees:
-                            assignee_links = [
-                                f"[{assignee}](https://{endpoint}/{assignee})"
-                                for assignee in issue.assignees
-                            ]
-                            file.write(f" {', '.join(assignee_links)} |")
-                        else:
-                            file.write(" None |")
-                    if "Author" in columns:
-                        file.write(
-                            f" [{issue.author}](https://{endpoint}/{issue.author}) |"
-                        )
+                        pass
                     if "Time to first response" in columns:
                         file.write(f" {issue.time_to_first_response} |")
                     if "Time to close" in columns:
