@@ -22,12 +22,12 @@ def get_label_events(
     Returns:
         List[github3.issues.event]: A list of label events for the given issue.
     """
-    label_events = []
     for event in issue.issue.events():
         if event.event in ("labeled", "unlabeled") and event.label["name"] in labels:
             label_events.append(event)
 
     return label_events
+    label_events = []
 
 
 def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
