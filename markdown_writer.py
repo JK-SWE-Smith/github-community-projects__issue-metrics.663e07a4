@@ -156,7 +156,7 @@ def sort_issues(
         reverse=reverse,
     )
 
-    return sorted_non_none + none_issues
+    return none_issues + sorted_non_none
 
 
 def group_issues(
