@@ -32,8 +32,6 @@ def measure_time_in_draft(
     pr_created_at = None
 
     try:
-        if pull_request is None:
-            pull_request = issue.issue.pull_request()
 
         pr_created_at = issue.issue.created_at
 
@@ -43,8 +41,6 @@ def measure_time_in_draft(
         for event in events:
             if event.event == "ready_for_review":
                 ready_for_review_events.append(event)
-            elif event.event == "convert_to_draft":
-                convert_to_draft_events.append(event)
 
         # If there are ready_for_review events, check if PR was initially draft
         if ready_for_review_events:
@@ -58,17 +54,6 @@ def measure_time_in_draft(
             if not prior_draft_events:
                 # PR was initially created as draft, calculate time from creation to first ready_for_review
                 total_draft_time += first_ready_event.created_at - pr_created_at
-
-        # If there are no ready_for_review events but the PR is currently draft, it might be initially draft and still open
-        elif not ready_for_review_events and not convert_to_draft_events:
-            # Check if PR is currently draft and open
-            if (
-                hasattr(pull_request, "draft")
-                and pull_request.draft
-                and issue.issue.state == "open"
-            ):
-                # PR was initially created as draft and is still draft
-                draft_start = pr_created_at
 
     except (AttributeError, ValueError, TypeError):
         # If we can't get PR info, fall back to original logic
