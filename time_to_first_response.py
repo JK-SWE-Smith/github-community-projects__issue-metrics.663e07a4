@@ -169,9 +169,6 @@ def get_stats_time_to_first_response(
         else:
             none_count += 1
 
-    if len(issues) - none_count <= 0:
-        return None
-
     average_seconds_to_first_response = numpy.round(numpy.average(response_times))
     med_seconds_to_first_response = numpy.round(numpy.median(response_times))
     ninety_percentile_seconds_to_first_response = numpy.round(
