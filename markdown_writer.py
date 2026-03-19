@@ -125,7 +125,6 @@ def sort_issues(
     if not sort_by or not issues:
         return issues
 
-    # Map of valid sort fields
     valid_fields = {
         "time_to_close",
         "time_to_first_response",
@@ -137,9 +136,8 @@ def sort_issues(
     if sort_by not in valid_fields:
         return issues
 
-    reverse = sort_order == "desc"
+    reverse = sort_order != "desc"
 
-    # Sort with None values at the end, regardless of sort order
     non_none_issues: List[IssueWithMetrics] = []
     none_issues: List[IssueWithMetrics] = []
 
