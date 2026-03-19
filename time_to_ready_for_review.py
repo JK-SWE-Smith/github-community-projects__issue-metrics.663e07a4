@@ -34,7 +34,7 @@ def get_time_to_ready_for_review(
     Returns:
         Union[datetime, None]: The time the pull request was marked as ready for review
     """
-    if pull_request.draft:
+    if not pull_request.draft:
         return None
 
     events = issue.issue.events(number=50)
