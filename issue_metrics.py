@@ -93,18 +93,6 @@ def get_per_issue_metrics(
                 issue_with_metrics.time_to_first_response = (
                     measure_time_to_first_response(None, issue, ignore_users)
                 )
-            if env_vars.enable_mentor_count:
-                issue_with_metrics.mentor_activity = count_comments_per_user(
-                    None,
-                    issue,
-                    None,
-                    None,
-                    ignore_users,
-                    max_comments_to_eval,
-                    heavily_involved,
-                )
-            if env_vars.hide_time_to_answer is False:
-                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
             if issue["closedAt"]:
                 num_issues_closed += 1
                 if not env_vars.hide_time_to_close:
@@ -139,33 +127,6 @@ def get_per_issue_metrics(
 
             # Check if issue is actually a pull request
             pull_request, ready_for_review_at = None, None
-            if issue.issue.pull_request_urls:  # type: ignore
-                try:
-                    pull_request = issue.issue.pull_request()  # type: ignore
-                    ready_for_review_at = get_time_to_ready_for_review(
-                        issue, pull_request
-                    )
-                    if env_vars.draft_pr_tracking:
-                        issue_with_metrics.time_in_draft = measure_time_in_draft(
-                            issue=issue, pull_request=pull_request
-                        )
-                except TypeError as e:
-                    print(
-                        f"An error occurred processing review comments. Perhaps the review contains a ghost user. {e}"
-                    )
-
-            # Count PR comments if this is a pull request and statistics are not hidden
-            if pull_request and not env_vars.hide_pr_statistics:
-                issue_with_metrics.pr_comment_count = count_pr_comments(
-                    issue, pull_request, ignore_users
-                )
-
-            if env_vars.hide_time_to_first_response is False:
-                issue_with_metrics.time_to_first_response = (
-                    measure_time_to_first_response(
-                        issue, None, pull_request, ready_for_review_at, ignore_users
-                    )
-                )
             if env_vars.enable_mentor_count:
                 issue_with_metrics.mentor_activity = count_comments_per_user(
                     issue,
@@ -178,28 +139,9 @@ def get_per_issue_metrics(
                 )
             if labels and env_vars.hide_label_metrics is False:
                 issue_with_metrics.label_metrics = get_label_metrics(issue, labels)
-            if issue.state == "closed":  # type: ignore
-                num_issues_closed += 1
-                if not env_vars.hide_time_to_close:
-                    if pull_request:
-                        issue_with_metrics.time_to_close = measure_time_to_merge(
-                            pull_request, ready_for_review_at
-                        )
-                    else:
-                        issue_with_metrics.time_to_close = measure_time_to_close(
-                            issue, None
-                        )
-                if not env_vars.hide_status:
-                    issue_with_metrics.status = f"{issue.issue.state} as {issue.issue.state_reason}"  # type: ignore
-            elif issue.state == "open":  # type: ignore
-                num_issues_open += 1
-                if not env_vars.hide_status:
-                    issue_with_metrics.status = f"{issue.issue.state}"  # type: ignore
         if not env_vars.hide_created_at:
             if isinstance(issue, github3.search.IssueSearchResult):  # type: ignore
                 issue_with_metrics.created_at = issue.issue.created_at  # type: ignore
-            elif isinstance(issue, dict):  # type: ignore
-                issue_with_metrics.created_at = issue["createdAt"]  # type: ignore
         issues_with_metrics.append(issue_with_metrics)
 
     return issues_with_metrics, num_issues_open, num_issues_closed
