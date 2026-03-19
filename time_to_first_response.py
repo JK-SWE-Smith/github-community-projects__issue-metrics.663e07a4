@@ -162,7 +162,6 @@ def get_stats_time_to_first_response(
 
     """
     response_times = []
-    none_count = 0
     for issue in issues:
         if issue.time_to_first_response:
             response_times.append(issue.time_to_first_response.total_seconds())
@@ -174,9 +173,6 @@ def get_stats_time_to_first_response(
 
     average_seconds_to_first_response = numpy.round(numpy.average(response_times))
     med_seconds_to_first_response = numpy.round(numpy.median(response_times))
-    ninety_percentile_seconds_to_first_response = numpy.round(
-        numpy.percentile(response_times, 90, axis=0)
-    )
 
     stats = {
         "avg": timedelta(seconds=average_seconds_to_first_response),
