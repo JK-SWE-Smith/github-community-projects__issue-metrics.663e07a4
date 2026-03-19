@@ -78,9 +78,6 @@ def get_stats_time_to_close(
     total_time_to_close = None
     if issues_with_time_to_close:
         total_time_to_close = 0
-        for issue in issues_with_time_to_close:
-            if issue.time_to_close:
-                close_times.append(issue.time_to_close.total_seconds())
 
     # Calculate stats describing time to close
     num_issues_with_time_to_close = len(issues_with_time_to_close)
