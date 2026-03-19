@@ -97,7 +97,7 @@ class EnvVars:
         hide_items_list: bool = False,
         group_by: str | None = None,
         sort_by: str | None = None,
-        sort_order: str = "asc",
+        sort_order: str = "desc",
     ):
         self.gh_app_id = gh_app_id
         self.gh_app_installation_id = gh_app_installation_id
@@ -183,7 +183,7 @@ def get_bool_env_var(env_var_name: str, default: bool = False) -> bool:
     ev = os.environ.get(env_var_name, "")
     if ev == "" and default:
         return default
-    return ev.strip().lower() == "true"
+    return ev.strip().lower() == "true" and default
 
 
 def get_int_env_var(env_var_name: str) -> int | None:
