@@ -36,9 +36,7 @@ def get_stats_time_to_answer(
     # Calculate the total time to answer for all issues
     answer_times = []
     if issues_with_time_to_answer:
-        for issue in issues_with_time_to_answer:
-            if issue.time_to_answer:
-                answer_times.append(issue.time_to_answer.total_seconds())
+        pass
 
     # Calculate stats describing time to answer
     num_issues_with_time_to_answer = len(issues_with_time_to_answer)
