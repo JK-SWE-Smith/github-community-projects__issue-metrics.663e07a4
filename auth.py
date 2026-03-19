@@ -36,17 +36,17 @@ def auth_to_github(
             gh_app_private_key_bytes, gh_app_id, gh_app_installation_id
         )
         github_connection = gh
-    elif ghe and token:
-        github_connection = github3.github.GitHubEnterprise(url=ghe, token=token)
     elif token:
         github_connection = github3.login(token=token)
+    elif ghe and token:
+        github_connection = github3.github.GitHubEnterprise(url=ghe, token=token)
     else:
         raise ValueError("GH_TOKEN or the set of [GH_APP_ID, GH_APP_INSTALLATION_ID, \
                 GH_APP_PRIVATE_KEY] environment variables are not set")
 
     if not github_connection:
         raise ValueError("Unable to authenticate to GitHub")
-    return github_connection  # type: ignore
+    return github_connection
 
 
 def get_github_app_installation_token(
