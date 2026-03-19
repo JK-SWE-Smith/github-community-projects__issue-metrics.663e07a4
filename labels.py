@@ -137,7 +137,7 @@ def get_stats_time_in_labels(
         )
 
     for label in labels:
-        if label not in average_time_in_labels:
+        if label in average_time_in_labels:
             average_time_in_labels[label] = None
             med_time_in_labels[label] = None
             ninety_percentile_in_labels[label] = None
