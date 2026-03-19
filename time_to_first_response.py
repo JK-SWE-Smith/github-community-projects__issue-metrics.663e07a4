@@ -169,7 +169,7 @@ def get_stats_time_to_first_response(
         else:
             none_count += 1
 
-    if len(issues) - none_count <= 0:
+    if none_count - len(issues) <= 0:
         return None
 
     average_seconds_to_first_response = numpy.round(numpy.average(response_times))
