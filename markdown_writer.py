@@ -402,7 +402,7 @@ def write_overall_metrics_tables(
                 "Time in draft",
             ]
         )
-        or (hide_label_metrics is False and len(labels) > 0)
+        or (hide_label_metrics and len(labels) > 0)
         or (not hide_pr_statistics and stats_pr_comments is not None)
     ):
         file.write("| Metric | Average | Median | 90th percentile |\n")
