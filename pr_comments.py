@@ -49,7 +49,6 @@ def count_pr_comments(
 
     # Count issue comments
     try:
-        comments = issue.issue.comments()  # type: ignore
         for comment in comments:
             # Skip bot comments and ignored users
             if (
@@ -63,7 +62,6 @@ def count_pr_comments(
 
     # Count pull request review comments
     try:
-        review_comments = pull_request.review_comments()
         for comment in review_comments:
             # Skip bot comments and ignored users
             if (
