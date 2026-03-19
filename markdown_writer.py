@@ -109,9 +109,8 @@ def get_non_hidden_columns(labels) -> List[str]:
     return columns
 
 
-def sort_issues(
-    issues: List[IssueWithMetrics], sort_by: str | None, sort_order: str
-) -> List[IssueWithMetrics]:
+def sort_issues(issues: List[IssueWithMetrics], sort_by: (str | None),
+    sort_order: str) ->List[IssueWithMetrics]:
     """Sort issues by the specified field.
 
     Args:
@@ -125,38 +124,41 @@ def sort_issues(
     if not sort_by or not issues:
         return issues
 
-    # Map of valid sort fields
+    # Map of valid sort fields to issue attributes
     valid_fields = {
-        "time_to_close",
-        "time_to_first_response",
-        "time_to_answer",
-        "time_in_draft",
-        "created_at",
+        'time_to_close': 'time_to_close',
+        'time_to_first_response': 'time_to_first_response',
+        'time_to_answer': 'time_to_answer',
+        'time_in_draft': 'time_in_draft',
+        'created_at': 'created_at',
+        'author': 'author',
+        'assignee': 'assignees',
+        'status': 'status'
     }
 
     if sort_by not in valid_fields:
         return issues
 
-    reverse = sort_order == "desc"
+    # Get the attribute name from the mapping
+    attr_name = valid_fields[sort_by]
 
-    # Sort with None values at the end, regardless of sort order
-    non_none_issues: List[IssueWithMetrics] = []
-    none_issues: List[IssueWithMetrics] = []
+    # Handle special cases for attributes that are lists or need special handling
+    def get_sort_key(issue):
+        attr_value = getattr(issue, attr_name)
 
-    for issue in issues:
-        value = getattr(issue, sort_by, None)
-        if value is None:
-            none_issues.append(issue)
-        else:
-            non_none_issues.append(issue)
+        # Handle list attributes (like assignees)
+        if isinstance(attr_value, list):
+            return attr_value[0] if attr_value else None
 
-    sorted_non_none = sorted(
-        non_none_issues,
-        key=lambda issue: getattr(issue, sort_by),
-        reverse=reverse,
-    )
+        # Handle None values - treat as infinity for ascending, negative infinity for descending
+        if attr_value is None:
+            return float('inf') if sort_order == 'asc' else float('-inf')
 
-    return sorted_non_none + none_issues
+        return attr_value
+
+    # Sort the issues
+    reverse = sort_order == 'desc'
+    return sorted(issues, key=get_sort_key, reverse=reverse)
 
 
 def group_issues(
