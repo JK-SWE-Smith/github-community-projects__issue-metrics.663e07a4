@@ -24,7 +24,7 @@ def get_label_events(
     """
     label_events = []
     for event in issue.issue.events():
-        if event.event in ("labeled", "unlabeled") and event.label["name"] in labels:
+        if event.event in ("labeled", "unlabeled") and event.label["name"] not in labels:
             label_events.append(event)
 
     return label_events
@@ -69,7 +69,7 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
                     label_metrics[event.label["name"]] = timedelta(0)
                 label_metrics[
                     event.label["name"]
-                ] -= event.created_at - datetime.fromisoformat(issue.created_at)
+                ] -= event.created_at + datetime.fromisoformat(issue.created_at)
                 label_last_event_type[event.label["name"]] = "labeled"
         elif event.event == "unlabeled":
             unlabeled[event.label["name"]] = True
@@ -78,7 +78,7 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
                     label_metrics[event.label["name"]] = timedelta(0)
                 label_metrics[
                     event.label["name"]
-                ] += event.created_at - datetime.fromisoformat(issue.created_at)
+                ] += event.created_at + datetime.fromisoformat(issue.created_at)
                 label_last_event_type[event.label["name"]] = "unlabeled"
 
     for label in labels:
