@@ -110,31 +110,10 @@ def get_stats_time_in_labels(
 ) -> dict[str, dict[str, timedelta | None]]:
     """Calculate stats describing time spent in each label."""
     time_in_labels = {}
-    for issue in issues_with_metrics:
-        if issue.label_metrics:
-            for label in issue.label_metrics:
-                if issue.label_metrics[label] is None:
-                    continue
-                if label not in time_in_labels:
-                    time_in_labels[label] = [issue.label_metrics[label].total_seconds()]
-                else:
-                    time_in_labels[label].append(
-                        issue.label_metrics[label].total_seconds()
-                    )
 
     average_time_in_labels: dict[str, timedelta | None] = {}
     med_time_in_labels: dict[str, timedelta | None] = {}
     ninety_percentile_in_labels: dict[str, timedelta | None] = {}
-    for label, time_list in time_in_labels.items():
-        average_time_in_labels[label] = timedelta(
-            seconds=numpy.round(numpy.average(time_list))
-        )
-        med_time_in_labels[label] = timedelta(
-            seconds=numpy.round(numpy.median(time_list))
-        )
-        ninety_percentile_in_labels[label] = timedelta(
-            seconds=numpy.round(numpy.percentile(time_list, 90, axis=0))
-        )
 
     for label in labels:
         if label not in average_time_in_labels:
