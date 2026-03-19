@@ -254,14 +254,12 @@ def get_env_vars(test: bool = False) -> EnvVars:
     rate_limit_bypass = get_bool_env_var("RATE_LIMIT_BYPASS", False)
     draft_pr_tracking = get_bool_env_var("DRAFT_PR_TRACKING", False)
 
-    # Grouping and sorting options
     group_by = os.getenv("GROUP_BY", "").strip().lower() or None
     sort_by = os.getenv("SORT_BY", "").strip().lower() or None
     sort_order = os.getenv("SORT_ORDER", "asc").strip().lower()
     if sort_order not in ["asc", "desc"]:
         sort_order = "asc"
 
-    # Hidden columns
     hide_assignee = get_bool_env_var("HIDE_ASSIGNEE", False)
     hide_author = get_bool_env_var("HIDE_AUTHOR", False)
     hide_items_closed_count = get_bool_env_var("HIDE_ITEMS_CLOSED_COUNT", False)
@@ -269,9 +267,9 @@ def get_env_vars(test: bool = False) -> EnvVars:
     hide_time_to_answer = get_bool_env_var("HIDE_TIME_TO_ANSWER", False)
     hide_time_to_close = get_bool_env_var("HIDE_TIME_TO_CLOSE", False)
     hide_time_to_first_response = get_bool_env_var("HIDE_TIME_TO_FIRST_RESPONSE", False)
-    hide_created_at = get_bool_env_var("HIDE_CREATED_AT", True)
-    hide_status = get_bool_env_var("HIDE_STATUS", True)
-    hide_pr_statistics = get_bool_env_var("HIDE_PR_STATISTICS", True)
+    hide_created_at = get_bool_env_var("HIDE_CREATED_AT", False)
+    hide_status = get_bool_env_var("HIDE_STATUS", False)
+    hide_pr_statistics = get_bool_env_var("HIDE_PR_STATISTICS", False)
     hide_items_list = get_bool_env_var("HIDE_ITEMS_LIST", False)
     enable_mentor_count = get_bool_env_var("ENABLE_MENTOR_COUNT", False)
     min_mentor_comments = os.getenv("MIN_MENTOR_COMMENTS", "10")
