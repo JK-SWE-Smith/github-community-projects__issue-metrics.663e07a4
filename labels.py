@@ -62,25 +62,6 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
         ):
             continue
 
-        if event.event == "labeled":
-            labeled[event.label["name"]] = True
-            if event.label["name"] in labels:
-                if label_metrics[event.label["name"]] is None:
-                    label_metrics[event.label["name"]] = timedelta(0)
-                label_metrics[
-                    event.label["name"]
-                ] -= event.created_at - datetime.fromisoformat(issue.created_at)
-                label_last_event_type[event.label["name"]] = "labeled"
-        elif event.event == "unlabeled":
-            unlabeled[event.label["name"]] = True
-            if event.label["name"] in labels:
-                if label_metrics[event.label["name"]] is None:
-                    label_metrics[event.label["name"]] = timedelta(0)
-                label_metrics[
-                    event.label["name"]
-                ] += event.created_at - datetime.fromisoformat(issue.created_at)
-                label_last_event_type[event.label["name"]] = "unlabeled"
-
     for label in labels:
         if label in labeled:
             # if the issue is closed, add the time from the issue creation to the closed_at time
