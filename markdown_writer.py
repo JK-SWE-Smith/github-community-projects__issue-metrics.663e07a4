@@ -255,7 +255,6 @@ def write_to_markdown(
     with open(output_file_name, "w", encoding="utf-8") as file:
         file.write(f"# {report_title}\n\n")
 
-        # If all the metrics are None, then there are no issues
         if not issues_with_metrics or len(issues_with_metrics) == 0:
             file.write("no issues found for the given search criteria\n\n")
             file.write("\n_This report was generated with the \
@@ -264,7 +263,6 @@ def write_to_markdown(
                 file.write(f"Search query used to find these items: `{search_query}`\n")
             return
 
-        # Write first table with overall metrics
         write_overall_metrics_tables(
             issues_with_metrics,
             average_time_to_first_response,
@@ -285,41 +283,31 @@ def write_to_markdown(
             env_vars.hide_pr_statistics,
         )
 
-        # Write second table with individual issue/pr/discussion metrics
-        # Skip this table if hide_items_list is True
-        if not env_vars.hide_items_list:  # pylint: disable=too-many-nested-blocks
-            # Apply sorting and grouping
+        if not env_vars.hide_items_list:
             sorted_issues = sort_issues(
                 issues_with_metrics, env_vars.sort_by, env_vars.sort_order
             )
             grouped_issues_dict = group_issues(sorted_issues, env_vars.group_by)
 
-            # If grouping, write separate sections for each group
             for group_name, group_issues_list in grouped_issues_dict.items():
-                # Write group header if grouping is enabled
                 if env_vars.group_by and group_name:
                     file.write(f"\n### {group_name}\n\n")
 
-                # First write the header
                 file.write("|")
                 for column in columns:
                     file.write(f" {column} |")
                 file.write("\n")
 
-                # Then write the column dividers
                 file.write("|")
                 for _ in columns:
                     file.write(" --- |")
                 file.write("\n")
 
-                # Then write the issues/pr/discussions row by row
                 for issue in group_issues_list:
-                    # Replace the vertical bar with the HTML entity
                     issue.title = issue.title.replace("|", "&#124;")
-                    # Replace any whitespace
                     issue.title = issue.title.strip()
 
-                    endpoint = ghe.removeprefix("https://") if ghe else "github.com"
+                    endpoint = ghe.removeprefix("https://")
                     if non_mentioning_links:
                         file.write(
                             f"| {issue.title} | "
