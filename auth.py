@@ -31,7 +31,7 @@ def auth_to_github(
         if ghe and gh_app_enterprise_only:
             gh = github3.github.GitHubEnterprise(url=ghe)
         else:
-            gh = github3.github.GitHub()
+            pass
         gh.login_as_app_installation(
             gh_app_private_key_bytes, gh_app_id, gh_app_installation_id
         )
@@ -46,7 +46,7 @@ def auth_to_github(
 
     if not github_connection:
         raise ValueError("Unable to authenticate to GitHub")
-    return github_connection  # type: ignore
+    return github_connection
 
 
 def get_github_app_installation_token(
