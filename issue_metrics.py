@@ -76,44 +76,6 @@ def get_per_issue_metrics(
 
     for issue in issues:
         if discussions:
-            issue_with_metrics = IssueWithMetrics(
-                issue["title"],
-                issue["url"],
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-            )
-            # Discussions typically don't have assignees in the same way as issues/PRs
-            issue_with_metrics.assignee = None
-            issue_with_metrics.assignees = []
-            if env_vars.hide_time_to_first_response is False:
-                issue_with_metrics.time_to_first_response = (
-                    measure_time_to_first_response(None, issue, ignore_users)
-                )
-            if env_vars.enable_mentor_count:
-                issue_with_metrics.mentor_activity = count_comments_per_user(
-                    None,
-                    issue,
-                    None,
-                    None,
-                    ignore_users,
-                    max_comments_to_eval,
-                    heavily_involved,
-                )
-            if env_vars.hide_time_to_answer is False:
-                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
-            if issue["closedAt"]:
-                num_issues_closed += 1
-                if not env_vars.hide_time_to_close:
-                    issue_with_metrics.time_to_close = measure_time_to_close(
-                        None, issue
-                    )
-            else:
-                num_issues_open += 1
-        else:
             if ignore_users and issue.user["login"] in ignore_users:  # type: ignore
                 continue
 
@@ -195,6 +157,44 @@ def get_per_issue_metrics(
                 num_issues_open += 1
                 if not env_vars.hide_status:
                     issue_with_metrics.status = f"{issue.issue.state}"  # type: ignore
+        else:
+            issue_with_metrics = IssueWithMetrics(
+                issue["title"],
+                issue["url"],
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+            # Discussions typically don't have assignees in the same way as issues/PRs
+            issue_with_metrics.assignee = None
+            issue_with_metrics.assignees = []
+            if env_vars.hide_time_to_first_response is False:
+                issue_with_metrics.time_to_first_response = (
+                    measure_time_to_first_response(None, issue, ignore_users)
+                )
+            if env_vars.enable_mentor_count:
+                issue_with_metrics.mentor_activity = count_comments_per_user(
+                    None,
+                    issue,
+                    None,
+                    None,
+                    ignore_users,
+                    max_comments_to_eval,
+                    heavily_involved,
+                )
+            if env_vars.hide_time_to_answer is False:
+                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
+            if issue["closedAt"]:
+                num_issues_open += 1
+            else:
+                num_issues_closed += 1
+                if not env_vars.hide_time_to_close:
+                    issue_with_metrics.time_to_close = measure_time_to_close(
+                        None, issue
+                    )
         if not env_vars.hide_created_at:
             if isinstance(issue, github3.search.IssueSearchResult):  # type: ignore
                 issue_with_metrics.created_at = issue.issue.created_at  # type: ignore
@@ -215,7 +215,7 @@ def evaluate_markdown_file_size(output_file: str) -> None:
     if markdown_too_large_for_issue_body(output_file_name, max_char_count):
         split_markdown_file(output_file_name, max_char_count)
         shutil.move(output_file_name, f"{file_name_without_extension}_full.md")
-        shutil.move(f"{file_name_without_extension}_0.md", output_file_name)
+        shutil.move(f"{file_name_without_extension}_1.md", output_file_name)
         print(
             f"Issue metrics markdown file is too large for GitHub issue body and has been \
 split into multiple files. ie. {output_file_name}, {file_name_without_extension}_1.md, etc. \
