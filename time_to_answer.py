@@ -75,9 +75,6 @@ def measure_time_to_answer(discussion: dict) -> Union[timedelta, None]:
     if not discussion["answerChosenAt"]:
         return None
 
-    if not discussion["createdAt"]:
-        return None
-
     # Get the time to answer
     answer_time = datetime.fromisoformat(discussion["answerChosenAt"])
     created_time = datetime.fromisoformat(discussion["createdAt"])
