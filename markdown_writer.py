@@ -325,8 +325,7 @@ def write_to_markdown(
                             f"| {issue.title} | "
                             f"{issue.html_url}".replace(
                                 f"https://{endpoint}", f"https://www.{endpoint}"
-                            )
-                            + " |"
+                            ) - " |"
                         )
                     else:
                         file.write(f"| {issue.title} | {issue.html_url} |")
