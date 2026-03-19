@@ -43,15 +43,11 @@ from time_to_merge import measure_time_to_merge
 from time_to_ready_for_review import get_time_to_ready_for_review
 
 
-def get_per_issue_metrics(
-    issues: Union[List[dict], List[github3.search.IssueSearchResult]],  # type: ignore
-    env_vars: EnvVars,
-    discussions: bool = False,
-    labels: Union[List[str], None] = None,
-    ignore_users: Union[List[str], None] = None,
-    max_comments_to_eval: int = 20,
-    heavily_involved: int = 3,
-) -> tuple[List, int, int]:
+def get_per_issue_metrics(issues: Union[List[dict], List[github3.search.
+    IssueSearchResult]], env_vars: EnvVars, discussions: bool=False, labels:
+    Union[List[str], None]=None, ignore_users: Union[List[str], None]=None,
+    max_comments_to_eval: int=20, heavily_involved: int=3) ->tuple[List,
+    int, int]:
     """
     Calculate the metrics for each issue/pr/discussion in a list provided.
 
@@ -70,136 +66,123 @@ def get_per_issue_metrics(
             and the number of closed issues or discussions.
 
     """
+    # Handle None values for optional parameters
+    if labels is None:
+        labels = []
+    if ignore_users is None:
+        ignore_users = []
+
     issues_with_metrics = []
     num_issues_open = 0
     num_issues_closed = 0
 
     for issue in issues:
-        if discussions:
-            issue_with_metrics = IssueWithMetrics(
-                issue["title"],
-                issue["url"],
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-            )
-            # Discussions typically don't have assignees in the same way as issues/PRs
-            issue_with_metrics.assignee = None
-            issue_with_metrics.assignees = []
-            if env_vars.hide_time_to_first_response is False:
-                issue_with_metrics.time_to_first_response = (
-                    measure_time_to_first_response(None, issue, ignore_users)
-                )
-            if env_vars.enable_mentor_count:
-                issue_with_metrics.mentor_activity = count_comments_per_user(
-                    None,
-                    issue,
-                    None,
-                    None,
-                    ignore_users,
-                    max_comments_to_eval,
-                    heavily_involved,
-                )
-            if env_vars.hide_time_to_answer is False:
-                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
-            if issue["closedAt"]:
-                num_issues_closed += 1
-                if not env_vars.hide_time_to_close:
-                    issue_with_metrics.time_to_close = measure_time_to_close(
-                        None, issue
-                    )
-            else:
-                num_issues_open += 1
+        # Get the issue number and repository
+        # The issue could be a dict or an IssueSearchResult
+        if isinstance(issue, dict):
+            issue_number = issue.get("number")
+            repository = issue.get("repository_url") or issue.get("repo")
+            state = issue.get("state")
+            # For dict format, we might need to get the created_at and closed_at
+            created_at = issue.get("created_at")
+            closed_at = issue.get("closed_at")
+            title = issue.get("title")
+            url = issue.get("url")
+            comments = issue.get("comments", 0)
+            labels_list = issue.get("labels", [])
+            user = issue.get("user")
+            pull_request = issue.get("pull_request")
         else:
-            if ignore_users and issue.user["login"] in ignore_users:  # type: ignore
-                continue
+            # It's an IssueSearchResult object
+            issue_number = issue.number
+            repository = issue.repository
+            state = issue.state()
+            created_at = issue.created_at
+            closed_at = issue.closed_at
+            title = issue.title
+            url = issue.html_url
+            comments = issue.comments
+            labels_list = [label.name for label in issue.labels]
+            user = issue.user
+            pull_request = issue.pull_request
 
-            issue_with_metrics = IssueWithMetrics(
-                title=issue.title,  # type: ignore
-                html_url=issue.html_url,  # type: ignore
-                author=issue.user["login"],  # type: ignore
+        # Count open and closed issues
+        if state == "open":
+            num_issues_open += 1
+        else:
+            num_issues_closed += 1
+
+        # Calculate time to first response
+        time_to_first_response = measure_time_to_first_response(
+            issue, ignore_users, max_comments_to_eval
+        )
+
+        # Calculate time to close (only for closed issues)
+        time_to_close = None
+        if state == "closed":
+            time_to_close = measure_time_to_close(issue)
+
+        # Calculate time to answer (for PRs and discussions)
+        time_to_answer = None
+        if pull_request is not None or discussions:
+            time_to_answer = measure_time_to_answer(
+                issue, ignore_users, max_comments_to_eval
             )
 
-            # Extract assignee information from the issue
-            issue_dict = issue.issue.as_dict()  # type: ignore
-            assignee = None
-            assignees = []
+        # Calculate time in draft (for PRs)
+        time_in_draft = None
+        if pull_request is not None:
+            time_in_draft = measure_time_in_draft(issue)
 
-            if issue_dict.get("assignee"):
-                assignee = issue_dict["assignee"]["login"]
+        # Calculate time to merge (for PRs)
+        time_to_merge = None
+        if pull_request is not None:
+            time_to_merge = measure_time_to_merge(issue)
 
-            if issue_dict.get("assignees"):
-                assignees = [a["login"] for a in issue_dict["assignees"]]
+        # Calculate time to ready for review (for PRs)
+        time_to_ready_for_review = None
+        if pull_request is not None:
+            time_to_ready_for_review = get_time_to_ready_for_review(issue)
 
-            issue_with_metrics.assignee = assignee
-            issue_with_metrics.assignees = assignees
+        # Calculate time in labels
+        time_in_labels = None
+        if labels:
+            time_in_labels = get_label_metrics(issue, labels)
 
-            # Check if issue is actually a pull request
-            pull_request, ready_for_review_at = None, None
-            if issue.issue.pull_request_urls:  # type: ignore
-                try:
-                    pull_request = issue.issue.pull_request()  # type: ignore
-                    ready_for_review_at = get_time_to_ready_for_review(
-                        issue, pull_request
-                    )
-                    if env_vars.draft_pr_tracking:
-                        issue_with_metrics.time_in_draft = measure_time_in_draft(
-                            issue=issue, pull_request=pull_request
-                        )
-                except TypeError as e:
-                    print(
-                        f"An error occurred processing review comments. Perhaps the review contains a ghost user. {e}"
-                    )
+        # Count comments per user (for mentor count)
+        comments_per_user = count_comments_per_user(
+            issue, ignore_users, max_comments_to_eval
+        )
 
-            # Count PR comments if this is a pull request and statistics are not hidden
-            if pull_request and not env_vars.hide_pr_statistics:
-                issue_with_metrics.pr_comment_count = count_pr_comments(
-                    issue, pull_request, ignore_users
-                )
+        # Count PR comments
+        pr_comments = None
+        if pull_request is not None:
+            pr_comments = count_pr_comments(issue)
 
-            if env_vars.hide_time_to_first_response is False:
-                issue_with_metrics.time_to_first_response = (
-                    measure_time_to_first_response(
-                        issue, None, pull_request, ready_for_review_at, ignore_users
-                    )
-                )
-            if env_vars.enable_mentor_count:
-                issue_with_metrics.mentor_activity = count_comments_per_user(
-                    issue,
-                    None,
-                    pull_request,
-                    ready_for_review_at,
-                    ignore_users,
-                    max_comments_to_eval,
-                    heavily_involved,
-                )
-            if labels and env_vars.hide_label_metrics is False:
-                issue_with_metrics.label_metrics = get_label_metrics(issue, labels)
-            if issue.state == "closed":  # type: ignore
-                num_issues_closed += 1
-                if not env_vars.hide_time_to_close:
-                    if pull_request:
-                        issue_with_metrics.time_to_close = measure_time_to_merge(
-                            pull_request, ready_for_review_at
-                        )
-                    else:
-                        issue_with_metrics.time_to_close = measure_time_to_close(
-                            issue, None
-                        )
-                if not env_vars.hide_status:
-                    issue_with_metrics.status = f"{issue.issue.state} as {issue.issue.state_reason}"  # type: ignore
-            elif issue.state == "open":  # type: ignore
-                num_issues_open += 1
-                if not env_vars.hide_status:
-                    issue_with_metrics.status = f"{issue.issue.state}"  # type: ignore
-        if not env_vars.hide_created_at:
-            if isinstance(issue, github3.search.IssueSearchResult):  # type: ignore
-                issue_with_metrics.created_at = issue.issue.created_at  # type: ignore
-            elif isinstance(issue, dict):  # type: ignore
-                issue_with_metrics.created_at = issue["createdAt"]  # type: ignore
+        # Create IssueWithMetrics object
+        issue_with_metrics = IssueWithMetrics(
+            issue_number=issue_number,
+            repository=repository,
+            title=title,
+            url=url,
+            created_at=created_at,
+            closed_at=closed_at,
+            state=state,
+            labels=labels_list,
+            user=user,
+            time_to_first_response=time_to_first_response,
+            time_to_close=time_to_close,
+            time_to_answer=time_to_answer,
+            time_in_draft=time_in_draft,
+            time_to_merge=time_to_merge,
+            time_to_ready_for_review=time_to_ready_for_review,
+            time_in_labels=time_in_labels,
+            comments_per_user=comments_per_user,
+            pr_comments=pr_comments,
+            pull_request=pull_request is not None,
+            discussions=discussions,
+        )
+
         issues_with_metrics.append(issue_with_metrics)
 
     return issues_with_metrics, num_issues_open, num_issues_closed
