@@ -159,9 +159,7 @@ def sort_issues(
     return sorted_non_none + none_issues
 
 
-def group_issues(
-    issues: List[IssueWithMetrics], group_by: str | None
-) -> Dict[str, List[IssueWithMetrics]]:
+def group_issues(issues: List[IssueWithMetrics], group_by: str | None) -> Dict[str, List[IssueWithMetrics]]:
     """Group issues by the specified field.
 
     Args:
@@ -174,25 +172,36 @@ def group_issues(
     if not group_by or not issues:
         return {"": issues}
 
-    # Map of valid group fields
-    valid_fields = {"author", "assignee"}
+    # Valid fields that can be grouped by
+    valid_fields = {
+        "author",
+        "assignees",
+        "status",
+    }
 
     if group_by not in valid_fields:
         return {"": issues}
 
     grouped: Dict[str, List[IssueWithMetrics]] = {}
-    for issue in issues:
-        if group_by == "author":
-            key = issue.author or "Unknown"
-        elif group_by == "assignee":
-            # Use the first assignee or "Unassigned"
-            key = issue.assignees[0] if issue.assignees else "Unassigned"
-        else:
-            key = "Unknown"
 
-        if key not in grouped:
-            grouped[key] = []
-        grouped[key].append(issue)
+    for issue in issues:
+        value = getattr(issue, group_by, None)
+
+        # Handle special cases
+        if value is None:
+            group_key = "None"
+        elif isinstance(value, list):
+            # For lists like assignees, use the first element or "None" if empty
+            if value:
+                group_key = value[0]
+            else:
+                group_key = "None"
+        else:
+            group_key = str(value)
+
+        if group_key not in grouped:
+            grouped[group_key] = []
+        grouped[group_key].append(issue)
 
     return grouped
 
