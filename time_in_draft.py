@@ -11,10 +11,8 @@ import pytz
 from classes import IssueWithMetrics
 
 
-def measure_time_in_draft(
-    issue: github3.issues.Issue,
-    pull_request: Union[github3.pulls.PullRequest, None] = None,
-) -> Union[timedelta, None]:
+def measure_time_in_draft(issue: github3.issues.Issue, pull_request: Union[
+    github3.pulls.PullRequest, None]=None) ->Union[timedelta, None]:
     """If a pull request has had time in the draft state, return the cumulative amount of time it was in draft.
 
     args:
@@ -24,74 +22,69 @@ def measure_time_in_draft(
     returns:
         Union[timedelta, None]: Total time the pull request has spent in draft state.
     """
-    events = list(issue.issue.events())
-    draft_start = None
-    total_draft_time = timedelta(0)
-
-    # Check if PR was initially created as draft
-    pr_created_at = None
-
+    # Get the pull request if not provided
+    if pull_request is None:
+        pull_request = issue.as_pull_request()
+    
+    if pull_request is None:
+        return None
+    
+    # Get the timeline to find draft-related events
     try:
-        if pull_request is None:
-            pull_request = issue.issue.pull_request()
-
-        pr_created_at = issue.issue.created_at
-
-        # Look for ready_for_review events to determine if PR was initially draft
-        ready_for_review_events = []
-        convert_to_draft_events = []
-        for event in events:
-            if event.event == "ready_for_review":
-                ready_for_review_events.append(event)
-            elif event.event == "convert_to_draft":
-                convert_to_draft_events.append(event)
-
-        # If there are ready_for_review events, check if PR was initially draft
-        if ready_for_review_events:
-            first_ready_event = min(ready_for_review_events, key=lambda x: x.created_at)
-            prior_draft_events = [
-                e
-                for e in convert_to_draft_events
-                if e.created_at < first_ready_event.created_at
-            ]
-
-            if not prior_draft_events:
-                # PR was initially created as draft, calculate time from creation to first ready_for_review
-                total_draft_time += first_ready_event.created_at - pr_created_at
-
-        # If there are no ready_for_review events but the PR is currently draft, it might be initially draft and still open
-        elif not ready_for_review_events and not convert_to_draft_events:
-            # Check if PR is currently draft and open
-            if (
-                hasattr(pull_request, "draft")
-                and pull_request.draft
-                and issue.issue.state == "open"
-            ):
-                # PR was initially created as draft and is still draft
-                draft_start = pr_created_at
-
-    except (AttributeError, ValueError, TypeError):
-        # If we can't get PR info, fall back to original logic
-        pass
-
-    for event in events:
-        if event.event == "convert_to_draft":
-            draft_start = event.created_at
-        elif event.event == "ready_for_review" and draft_start:
-            # Calculate draft time for this interval
-            total_draft_time += event.created_at - draft_start
-            draft_start = None
-
-    # If the PR is currently in draft state, calculate the time in draft up to now
-    if draft_start and issue.issue.state == "open":
-        total_draft_time += datetime.now(pytz.utc) - draft_start
-
-    # Round to the nearest second
-    return (
-        timedelta(seconds=round(total_draft_time.total_seconds()))
-        if total_draft_time > timedelta(0)
-        else None
-    )
+        timeline = pull_request.timeline()
+    except Exception:
+        return None
+    
+    if not timeline:
+        return None
+    
+    # Find events related to draft state
+    draft_starts = []  # Events when PR was converted to draft
+    draft_ends = []    # Events when PR was marked as ready for review
+    
+    for event in timeline:
+        event_type = getattr(event, 'event', None)
+        if event_type == 'converted_to_draft':
+            draft_starts.append(event.created_at)
+        elif event_type == 'ready_for_review':
+            draft_ends.append(event.created_at)
+    
+    # Sort events by time
+    draft_starts.sort()
+    draft_ends.sort()
+    
+    # Calculate total time in draft
+    total_time_in_draft = timedelta(0)
+    
+    # Track current draft start time
+    current_draft_start = None
+    
+    # Combine all events and sort them
+    all_events = []
+    for dt in draft_starts:
+        all_events.append(('start', dt))
+    for dt in draft_ends:
+        all_events.append(('end', dt))
+    
+    # If PR is currently in draft, add current time as an end event
+    if pull_request.draft:
+        all_events.append(('end', datetime.now(pytz.utc)))
+    
+    all_events.sort(key=lambda x: x[1])
+    
+    # Calculate time between draft start and end events
+    draft_start_time = None
+    for event_type, event_time in all_events:
+        if event_type == 'start':
+            draft_start_time = event_time
+        elif event_type == 'end' and draft_start_time is not None:
+            total_time_in_draft += event_time - draft_start_time
+            draft_start_time = None
+    
+    if total_time_in_draft == timedelta(0):
+        return None
+    
+    return total_time_in_draft
 
 
 def get_stats_time_in_draft(
