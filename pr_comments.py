@@ -50,13 +50,6 @@ def count_pr_comments(
     # Count issue comments
     try:
         comments = issue.issue.comments()  # type: ignore
-        for comment in comments:
-            # Skip bot comments and ignored users
-            if (
-                str(comment.user.type.lower()) != "bot"
-                and comment.user.login not in ignore_users
-            ):
-                comment_count += 1
     except (AttributeError, TypeError):
         # If we can't get comments, just continue
         pass
