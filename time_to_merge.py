@@ -18,9 +18,8 @@ from typing import Union
 import github3
 
 
-def measure_time_to_merge(
-    pull_request: github3.pulls.PullRequest, ready_for_review_at: Union[datetime, None]
-) -> Union[timedelta, None]:
+def measure_time_to_merge(pull_request: github3.pulls.PullRequest,
+    ready_for_review_at: Union[datetime, None]) ->Union[timedelta, None]:
     """Measure the time it takes to merge a pull request.
 
     Args:
@@ -31,14 +30,16 @@ def measure_time_to_merge(
         Union[datetime.timedelta, None]: The time it takes to close the issue.
 
     """
-    merged_at = None
-    if pull_request.merged_at is None:
+    # If ready_for_review_at is None, we can't calculate the time
+    if ready_for_review_at is None:
         return None
-
+    
+    # Get the merged_at time from the pull request
     merged_at = pull_request.merged_at
-
-    if ready_for_review_at:
-        return merged_at - ready_for_review_at
-
-    created_at = pull_request.created_at
-    return merged_at - created_at
+    
+    # If the PR wasn't merged, return None
+    if merged_at is None:
+        return None
+    
+    # Calculate and return the time to merge
+    return merged_at - ready_for_review_at
