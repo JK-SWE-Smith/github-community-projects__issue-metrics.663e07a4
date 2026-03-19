@@ -11,6 +11,7 @@ import requests
 
 
 def get_discussions(token: str, search_query: str, ghe: str):
+    cursor = None
     """Get a list of discussions in a GitHub repository that match the search query.
 
     Args:
@@ -21,6 +22,9 @@ def get_discussions(token: str, search_query: str, ghe: str):
     Returns:
         list: A list of discussions in the repository that match the search query.
     """
+
+    # Send the GraphQL request
+    api_endpoint = f"{ghe}/api" if ghe else "https://api.github.com"
     # Construct the GraphQL query with pagination
     query = """
     query($query: String!, $cursor: String) {
@@ -48,16 +52,6 @@ def get_discussions(token: str, search_query: str, ghe: str):
         }
     }
     """
-
-    # Remove the type:discussions filter from the search query
-    search_query = search_query.replace("type:discussions ", "")
-
-    # Send the GraphQL request
-    api_endpoint = f"{ghe}/api" if ghe else "https://api.github.com"
-    headers = {"Authorization": f"Bearer {token}"}
-
-    discussions = []
-    cursor = None
 
     while True:
         # Set the variables for the GraphQL query
@@ -94,4 +88,10 @@ def get_discussions(token: str, search_query: str, ghe: str):
 
         cursor = page_info["endCursor"]
 
+    discussions = []
+
     return discussions
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Remove the type:discussions filter from the search query
+    search_query = search_query.replace("type:discussions ", "")
