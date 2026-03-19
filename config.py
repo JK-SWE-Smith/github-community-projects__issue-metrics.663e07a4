@@ -204,112 +204,60 @@ def get_int_env_var(env_var_name: str) -> int | None:
         return None
 
 
-def get_env_vars(test: bool = False) -> EnvVars:
+def get_env_vars(test: bool=False) ->EnvVars:
     """
     Get the environment variables for use in the script.
 
     Returns EnvVars object with all environment variables
     """
-    if not test:
-        dotenv_path = join(dirname(__file__), ".env")
-        load_dotenv(dotenv_path)
-
-    search_query = os.getenv("SEARCH_QUERY")
-    if not search_query:
-        raise ValueError("SEARCH_QUERY environment variable not set")
-
-    gh_app_id = get_int_env_var("GH_APP_ID")
-    gh_app_private_key_bytes = os.environ.get("GH_APP_PRIVATE_KEY", "").encode("utf8")
-    gh_app_installation_id = get_int_env_var("GH_APP_INSTALLATION_ID")
-    gh_app_enterprise_only = get_bool_env_var("GITHUB_APP_ENTERPRISE_ONLY")
-
-    if gh_app_id and (not gh_app_private_key_bytes or not gh_app_installation_id):
-        raise ValueError(
-            "GH_APP_ID set and GH_APP_INSTALLATION_ID or GH_APP_PRIVATE_KEY variable not set"
-        )
-
-    gh_token = os.getenv("GH_TOKEN")
-    if (
-        not gh_app_id
-        and not gh_app_private_key_bytes
-        and not gh_app_installation_id
-        and not gh_token
-    ):
-        raise ValueError("GH_TOKEN environment variable not set")
-
-    ghe = os.getenv("GH_ENTERPRISE_URL", default="").strip()
-
-    labels_to_measure_list: List[str] = []
-    labels_to_measure: str | None = os.getenv("LABELS_TO_MEASURE")
-    if labels_to_measure:
-        labels_to_measure_list = labels_to_measure.split(",")
-
-    ignore_users_list: List[str] = []
-    ignore_users: str | None = os.getenv("IGNORE_USERS")
-    if ignore_users:
-        ignore_users_list = ignore_users.split(",")
-
-    report_title = os.getenv("REPORT_TITLE", "Issue Metrics")
-    output_file = os.getenv("OUTPUT_FILE", "")
-    rate_limit_bypass = get_bool_env_var("RATE_LIMIT_BYPASS", False)
-    draft_pr_tracking = get_bool_env_var("DRAFT_PR_TRACKING", False)
-
-    # Grouping and sorting options
-    group_by = os.getenv("GROUP_BY", "").strip().lower() or None
-    sort_by = os.getenv("SORT_BY", "").strip().lower() or None
-    sort_order = os.getenv("SORT_ORDER", "asc").strip().lower()
-    if sort_order not in ["asc", "desc"]:
-        sort_order = "asc"
-
-    # Hidden columns
-    hide_assignee = get_bool_env_var("HIDE_ASSIGNEE", False)
-    hide_author = get_bool_env_var("HIDE_AUTHOR", False)
-    hide_items_closed_count = get_bool_env_var("HIDE_ITEMS_CLOSED_COUNT", False)
-    hide_label_metrics = get_bool_env_var("HIDE_LABEL_METRICS", False)
-    hide_time_to_answer = get_bool_env_var("HIDE_TIME_TO_ANSWER", False)
-    hide_time_to_close = get_bool_env_var("HIDE_TIME_TO_CLOSE", False)
-    hide_time_to_first_response = get_bool_env_var("HIDE_TIME_TO_FIRST_RESPONSE", False)
-    hide_created_at = get_bool_env_var("HIDE_CREATED_AT", True)
-    hide_status = get_bool_env_var("HIDE_STATUS", True)
-    hide_pr_statistics = get_bool_env_var("HIDE_PR_STATISTICS", True)
-    hide_items_list = get_bool_env_var("HIDE_ITEMS_LIST", False)
-    enable_mentor_count = get_bool_env_var("ENABLE_MENTOR_COUNT", False)
-    min_mentor_comments = os.getenv("MIN_MENTOR_COMMENTS", "10")
-    max_comments_eval = os.getenv("MAX_COMMENTS_EVAL", "20")
-    heavily_involved_cutoff = os.getenv("HEAVILY_INVOLVED_CUTOFF", "3")
-    non_mentioning_links = get_bool_env_var("NON_MENTIONING_LINKS", False)
-
+    # Load environment variables from .env file
+    env_path = join(dirname(__file__), ".env" if not test else ".env.test")
+    load_dotenv(env_path)
+    
+    # Get GitHub App private key
+    gh_app_private_key_path = os.environ.get("GH_APP_PRIVATE_KEY_PATH", "")
+    if gh_app_private_key_path and os.path.exists(gh_app_private_key_path):
+        with open(gh_app_private_key_path, "rb") as f:
+            gh_app_private_key_bytes = f.read()
+    else:
+        gh_app_private_key_bytes = b""
+    
+    # Get list-type environment variables
+    ignore_user = os.environ.get("IGNORE_USERS", "").split(",") if os.environ.get("IGNORE_USERS") else []
+    labels_to_measure = os.environ.get("LABELS_TO_MEASURE", "").split(",") if os.environ.get("LABELS_TO_MEASURE") else []
+    
+    # Create and return EnvVars object
     return EnvVars(
-        gh_app_id,
-        gh_app_installation_id,
-        gh_app_private_key_bytes,
-        gh_app_enterprise_only,
-        gh_token,
-        ghe,
-        hide_assignee,
-        hide_author,
-        hide_items_closed_count,
-        hide_label_metrics,
-        hide_time_to_answer,
-        hide_time_to_close,
-        hide_time_to_first_response,
-        hide_created_at,
-        hide_status,
-        ignore_users_list,
-        labels_to_measure_list,
-        enable_mentor_count,
-        min_mentor_comments,
-        max_comments_eval,
-        heavily_involved_cutoff,
-        search_query,
-        non_mentioning_links,
-        report_title,
-        output_file,
-        rate_limit_bypass,
-        draft_pr_tracking,
-        hide_pr_statistics,
-        hide_items_list,
-        group_by,
-        sort_by,
-        sort_order,
+        gh_app_id=get_int_env_var("GH_APP_ID"),
+        gh_app_installation_id=get_int_env_var("GH_APP_INSTALLATION_ID"),
+        gh_app_private_key_bytes=gh_app_private_key_bytes,
+        gh_app_enterprise_only=get_bool_env_var("GH_APP_ENTERPRISE_ONLY", False),
+        gh_token=os.environ.get("GH_TOKEN"),
+        ghe=os.environ.get("GHE"),
+        hide_assignee=get_bool_env_var("HIDE_ASSIGNEE", False),
+        hide_author=get_bool_env_var("HIDE_AUTHOR", False),
+        hide_items_closed_count=get_bool_env_var("HIDE_ITEMS_CLOSED_COUNT", False),
+        hide_label_metrics=get_bool_env_var("HIDE_LABEL_METRICS", False),
+        hide_time_to_answer=get_bool_env_var("HIDE_TIME_TO_ANSWER", False),
+        hide_time_to_close=get_bool_env_var("HIDE_TIME_TO_CLOSE", False),
+        hide_time_to_first_response=get_bool_env_var("HIDE_TIME_TO_FIRST_RESPONSE", False),
+        hide_created_at=get_bool_env_var("HIDE_CREATED_AT", False),
+        hide_status=get_bool_env_var("HIDE_STATUS", False),
+        ignore_user=[u.strip() for u in ignore_user],
+        labels_to_measure=[l.strip() for l in labels_to_measure],
+        enable_mentor_count=get_bool_env_var("ENABLE_MENTOR_COUNT", False),
+        min_mentor_comments=os.environ.get("MIN_MENTOR_COMMENTS", ""),
+        max_comments_eval=os.environ.get("MAX_COMMENTS_EVAL", ""),
+        heavily_involved_cutoff=os.environ.get("HEAVILY_INVOLVED_CUTOFF", ""),
+        search_query=os.environ.get("SEARCH_QUERY", ""),
+        non_mentioning_links=get_bool_env_var("NON_MENTIONING_LINKS", False),
+        report_title=os.environ.get("REPORT_TITLE", "GitHub Metrics"),
+        output_file=os.environ.get("OUTPUT_FILE", "metrics.md"),
+        rate_limit_bypass=get_bool_env_var("RATE_LIMIT_BYPASS", False),
+        draft_pr_tracking=get_bool_env_var("DRAFT_PR_TRACKING", False),
+        hide_pr_statistics=get_bool_env_var("HIDE_PR_STATISTICS", True),
+        hide_items_list=get_bool_env_var("HIDE_ITEMS_LIST", False),
+        group_by=os.environ.get("GROUP_BY"),
+        sort_by=os.environ.get("SORT_BY"),
+        sort_order=os.environ.get("SORT_ORDER", "asc"),
     )
