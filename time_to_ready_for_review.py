@@ -34,18 +34,9 @@ def get_time_to_ready_for_review(
     Returns:
         Union[datetime, None]: The time the pull request was marked as ready for review
     """
-    if pull_request.draft:
+    if not pull_request.draft:
         return None
 
     events = issue.issue.events(number=50)
-    try:
-        for event in events:
-            if event.event == "ready_for_review":
-                return event.created_at
-    except TypeError as e:
-        print(
-            f"An error occurred processing review events. Perhaps issue contains a ghost user. {e}"
-        )
-        return None
 
     return None
