@@ -24,9 +24,8 @@ import numpy
 from classes import IssueWithMetrics
 
 
-def measure_time_to_close(
-    issue: Union[github3.issues.Issue, None], discussion: Union[dict, None]  # type: ignore
-) -> Union[timedelta, None]:
+def measure_time_to_close(issue: Union[github3.issues.Issue, None],
+    discussion: Union[dict, None]) -> Union[timedelta, None]:
     """Measure the time it takes to close an issue or discussion.
 
     Args:
@@ -37,21 +36,27 @@ def measure_time_to_close(
         Union[datetime.timedelta, None]: The time it takes to close the issue.
 
     """
-    closed_at, created_at = None, None
-    if issue:
-        if issue.state != "closed":
+    if issue is not None:
+        # Handle GitHub issue
+        created_at = issue.created_at
+        closed_at = issue.closed_at
+        
+        if created_at is None or closed_at is None:
             return None
-        closed_at = datetime.fromisoformat(issue.closed_at)
-        created_at = datetime.fromisoformat(issue.created_at)
-
-    if discussion:
-        if discussion["closedAt"] is None:
-            return None
-        closed_at = datetime.fromisoformat(discussion["closedAt"])
-        created_at = datetime.fromisoformat(discussion["createdAt"])
-
-    if closed_at and created_at:
+        
         return closed_at - created_at
+    
+    elif discussion is not None:
+        # Handle GitHub discussion (dict)
+        # Try common field name variations (camelCase and snake_case)
+        created_at = discussion.get('created_at') or discussion.get('createdAt')
+        closed_at = discussion.get('closed_at') or discussion.get('closedAt')
+        
+        if created_at is None or closed_at is None:
+            return None
+        
+        return closed_at - created_at
+    
     return None
 
 
@@ -77,7 +82,6 @@ def get_stats_time_to_close(
     close_times = []
     total_time_to_close = None
     if issues_with_time_to_close:
-        total_time_to_close = 0
         for issue in issues_with_time_to_close:
             if issue.time_to_close:
                 close_times.append(issue.time_to_close.total_seconds())
@@ -86,7 +90,6 @@ def get_stats_time_to_close(
     num_issues_with_time_to_close = len(issues_with_time_to_close)
     if num_issues_with_time_to_close > 0 and total_time_to_close is not None:
         average_time_to_close = numpy.round(numpy.average(close_times))
-        med_time_to_close = numpy.round(numpy.median(close_times))
         ninety_percentile_time_to_close = numpy.round(
             numpy.percentile(close_times, 90, axis=0)
         )
