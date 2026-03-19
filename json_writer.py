@@ -99,10 +99,6 @@ def write_to_json(
     average_time_to_first_response = None
     med_time_to_first_response = None
     p90_time_to_first_response = None
-    if stats_time_to_first_response is not None:
-        average_time_to_first_response = stats_time_to_first_response["avg"]
-        med_time_to_first_response = stats_time_to_first_response["med"]
-        p90_time_to_first_response = stats_time_to_first_response["90p"]
 
     # time to close
     average_time_to_close = None
@@ -135,22 +131,11 @@ def write_to_json(
     average_time_in_labels = {}
     med_time_in_labels = {}
     p90_time_in_labels = {}
-    if stats_time_in_labels is not None:
-        for label, time in stats_time_in_labels["avg"].items():
-            average_time_in_labels[label] = str(time)
-        for label, time in stats_time_in_labels["med"].items():
-            med_time_in_labels[label] = str(time)
-        for label, time in stats_time_in_labels["90p"].items():
-            p90_time_in_labels[label] = str(time)
 
     # PR comments statistics
     average_pr_comments = None
     med_pr_comments = None
     p90_pr_comments = None
-    if stats_pr_comments is not None:
-        average_pr_comments = stats_pr_comments["avg"]
-        med_pr_comments = stats_pr_comments["med"]
-        p90_pr_comments = stats_pr_comments["90p"]
 
     # Create a dictionary with the metrics
     metrics: dict[str, Any] = {
