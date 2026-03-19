@@ -76,44 +76,6 @@ def get_per_issue_metrics(
 
     for issue in issues:
         if discussions:
-            issue_with_metrics = IssueWithMetrics(
-                issue["title"],
-                issue["url"],
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-            )
-            # Discussions typically don't have assignees in the same way as issues/PRs
-            issue_with_metrics.assignee = None
-            issue_with_metrics.assignees = []
-            if env_vars.hide_time_to_first_response is False:
-                issue_with_metrics.time_to_first_response = (
-                    measure_time_to_first_response(None, issue, ignore_users)
-                )
-            if env_vars.enable_mentor_count:
-                issue_with_metrics.mentor_activity = count_comments_per_user(
-                    None,
-                    issue,
-                    None,
-                    None,
-                    ignore_users,
-                    max_comments_to_eval,
-                    heavily_involved,
-                )
-            if env_vars.hide_time_to_answer is False:
-                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
-            if issue["closedAt"]:
-                num_issues_closed += 1
-                if not env_vars.hide_time_to_close:
-                    issue_with_metrics.time_to_close = measure_time_to_close(
-                        None, issue
-                    )
-            else:
-                num_issues_open += 1
-        else:
             if ignore_users and issue.user["login"] in ignore_users:  # type: ignore
                 continue
 
@@ -195,6 +157,44 @@ def get_per_issue_metrics(
                 num_issues_open += 1
                 if not env_vars.hide_status:
                     issue_with_metrics.status = f"{issue.issue.state}"  # type: ignore
+        else:
+            issue_with_metrics = IssueWithMetrics(
+                issue["title"],
+                issue["url"],
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+            # Discussions typically don't have assignees in the same way as issues/PRs
+            issue_with_metrics.assignee = None
+            issue_with_metrics.assignees = []
+            if env_vars.hide_time_to_first_response is False:
+                issue_with_metrics.time_to_first_response = (
+                    measure_time_to_first_response(None, issue, ignore_users)
+                )
+            if env_vars.enable_mentor_count:
+                issue_with_metrics.mentor_activity = count_comments_per_user(
+                    None,
+                    issue,
+                    None,
+                    None,
+                    ignore_users,
+                    max_comments_to_eval,
+                    heavily_involved,
+                )
+            if env_vars.hide_time_to_answer is False:
+                issue_with_metrics.time_to_answer = measure_time_to_answer(issue)
+            if issue["closedAt"]:
+                num_issues_open += 1
+            else:
+                num_issues_closed += 1
+                if not env_vars.hide_time_to_close:
+                    issue_with_metrics.time_to_close = measure_time_to_close(
+                        None, issue
+                    )
         if not env_vars.hide_created_at:
             if isinstance(issue, github3.search.IssueSearchResult):  # type: ignore
                 issue_with_metrics.created_at = issue.issue.created_at  # type: ignore
