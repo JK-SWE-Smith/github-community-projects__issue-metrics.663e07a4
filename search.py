@@ -58,12 +58,7 @@ def search_issues(
     issues_per_page = 100
 
     print("Searching for issues...")
-    issues_iterator = github_connection.search_issues(
-        search_query, per_page=issues_per_page
-    )
     wait_for_api_refresh(issues_iterator, rate_limit_bypass)
-
-    issues = []
     repos_and_owners_string = ""
     for item in owners_and_repositories:
         repos_and_owners_string += (
