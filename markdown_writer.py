@@ -197,27 +197,18 @@ def group_issues(
     return grouped
 
 
-def write_to_markdown(
-    issues_with_metrics: Union[List[IssueWithMetrics], None],
-    average_time_to_first_response: Union[dict[str, timedelta], None],
-    average_time_to_close: Union[dict[str, timedelta], None],
+def write_to_markdown(issues_with_metrics: Union[List[IssueWithMetrics],
+    None], average_time_to_first_response: Union[dict[str, timedelta], None
+    ], average_time_to_close: Union[dict[str, timedelta], None],
     average_time_to_answer: Union[dict[str, timedelta], None],
     average_time_in_draft: Union[dict[str, timedelta], None],
-    average_time_in_labels: Union[dict, None],
-    stats_pr_comments: Union[dict[str, float], None],
-    num_issues_opened: Union[int, None],
-    num_issues_closed: Union[int, None],
-    num_mentor_count: Union[int, None],
-    labels=None,
-    search_query=None,
-    hide_label_metrics=False,
-    hide_items_closed_count=False,
-    enable_mentor_count=False,
-    non_mentioning_links=False,
-    report_title="",
-    output_file="",
-    ghe="",
-) -> None:
+    average_time_in_labels: Union[dict, None], stats_pr_comments: Union[
+    dict[str, float], None], num_issues_opened: Union[int, None],
+    num_issues_closed: Union[int, None], num_mentor_count: Union[int, None],
+    labels=None, search_query=None, hide_label_metrics=False,
+    hide_items_closed_count=False, enable_mentor_count=False,
+    non_mentioning_links=False, report_title='', output_file='', ghe=''
+    ) ->None:
     """Write the issues with metrics to a markdown file.
 
     Args:
@@ -249,126 +240,105 @@ def write_to_markdown(
         None.
 
     """
-    columns = get_non_hidden_columns(labels)
+    # Get environment variables
     env_vars = get_env_vars()
-    output_file_name = output_file if output_file else "issue_metrics.md"
-    with open(output_file_name, "w", encoding="utf-8") as file:
-        file.write(f"# {report_title}\n\n")
-
-        # If all the metrics are None, then there are no issues
-        if not issues_with_metrics or len(issues_with_metrics) == 0:
-            file.write("no issues found for the given search criteria\n\n")
-            file.write("\n_This report was generated with the \
-[Issue Metrics Action](https://github.com/github-community-projects/issue-metrics)_\n")
-            if search_query:
-                file.write(f"Search query used to find these items: `{search_query}`\n")
-            return
-
-        # Write first table with overall metrics
+    
+    # Open the output file
+    with open(output_file, 'w') as file:
+        # Write report title if provided
+        if report_title:
+            file.write(f"# {report_title}\n\n")
+        
+        # Write search query if provided
+        if search_query:
+            file.write(f"**Search Query:** {search_query}\n\n")
+        
+        # Get the non-hidden columns
+        columns = get_non_hidden_columns(labels) if labels else ["Title", "URL"]
+        
+        # Write overall metrics tables
         write_overall_metrics_tables(
-            issues_with_metrics,
+            issues_with_metrics if issues_with_metrics else [],
             average_time_to_first_response,
             average_time_to_close,
             average_time_to_answer,
             average_time_in_draft,
             average_time_in_labels,
             stats_pr_comments,
-            num_issues_opened,
-            num_issues_closed,
-            num_mentor_count,
-            labels,
+            num_issues_opened if num_issues_opened is not None else 0,
+            num_issues_closed if num_issues_closed is not None else 0,
+            num_mentor_count if num_mentor_count is not None else 0,
+            labels if labels else [],
             columns,
             file,
             hide_label_metrics,
             hide_items_closed_count,
             enable_mentor_count,
-            env_vars.hide_pr_statistics,
+            env_vars.hide_pr_statistics
         )
-
-        # Write second table with individual issue/pr/discussion metrics
-        # Skip this table if hide_items_list is True
-        if not env_vars.hide_items_list:  # pylint: disable=too-many-nested-blocks
-            # Apply sorting and grouping
-            sorted_issues = sort_issues(
-                issues_with_metrics, env_vars.sort_by, env_vars.sort_order
-            )
-            grouped_issues_dict = group_issues(sorted_issues, env_vars.group_by)
-
-            # If grouping, write separate sections for each group
-            for group_name, group_issues_list in grouped_issues_dict.items():
-                # Write group header if grouping is enabled
-                if env_vars.group_by and group_name:
-                    file.write(f"\n### {group_name}\n\n")
-
-                # First write the header
-                file.write("|")
-                for column in columns:
-                    file.write(f" {column} |")
-                file.write("\n")
-
-                # Then write the column dividers
-                file.write("|")
-                for _ in columns:
-                    file.write(" --- |")
-                file.write("\n")
-
-                # Then write the issues/pr/discussions row by row
-                for issue in group_issues_list:
-                    # Replace the vertical bar with the HTML entity
-                    issue.title = issue.title.replace("|", "&#124;")
-                    # Replace any whitespace
-                    issue.title = issue.title.strip()
-
-                    endpoint = ghe.removeprefix("https://") if ghe else "github.com"
-                    if non_mentioning_links:
-                        file.write(
-                            f"| {issue.title} | "
-                            f"{issue.html_url}".replace(
-                                f"https://{endpoint}", f"https://www.{endpoint}"
-                            )
-                            + " |"
-                        )
-                    else:
-                        file.write(f"| {issue.title} | {issue.html_url} |")
-                    if "Assignee" in columns:
-                        if issue.assignees:
-                            assignee_links = [
-                                f"[{assignee}](https://{endpoint}/{assignee})"
-                                for assignee in issue.assignees
-                            ]
-                            file.write(f" {', '.join(assignee_links)} |")
+        
+        # Write individual issues table if there are issues
+        if issues_with_metrics:
+            file.write("## Issues\n\n")
+            
+            # Write header row
+            header = "| " + " | ".join(columns) + " |\n"
+            file.write(header)
+            
+            # Write separator row
+            separator = "| " + " | ".join(["---"] * len(columns)) + " |\n"
+            file.write(separator)
+            
+            # Write each issue as a row
+            for issue in issues_with_metrics:
+                row_values = []
+                for col in columns:
+                    if col == "Title":
+                        # Format title with link
+                        if non_mentioning_links:
+                            row_values.append(f"[{issue.title}]({issue.url})")
                         else:
-                            file.write(" None |")
-                    if "Author" in columns:
-                        file.write(
-                            f" [{issue.author}](https://{endpoint}/{issue.author}) |"
-                        )
-                    if "Time to first response" in columns:
-                        file.write(f" {issue.time_to_first_response} |")
-                    if "Time to close" in columns:
-                        file.write(f" {issue.time_to_close} |")
-                    if "Time to answer" in columns:
-                        file.write(f" {issue.time_to_answer} |")
-                    if "Time in draft" in columns:
-                        file.write(f" {issue.time_in_draft} |")
-                    if labels and issue.label_metrics:
-                        for label in labels:
-                            if f"Time spent in {label}" in columns:
-                                file.write(f" {issue.label_metrics[label]} |")
-                    if "Created At" in columns:
-                        file.write(f" {issue.created_at} |")
-                    if "Status" in columns:
-                        file.write(f" {issue.status} |")
-                    if "PR Comments" in columns:
-                        file.write(f" {issue.pr_comment_count or 'N/A'} |")
-                    file.write("\n")
-                file.write("\n")
-        file.write("_This report was generated with the \
-[Issue Metrics Action](https://github.com/github-community-projects/issue-metrics)_\n")
-        if search_query:
-            file.write(f"Search query used to find these items: `{search_query}`\n")
-
-    print(f"Wrote issue metrics to {output_file_name}")
+                            row_values.append(f"[{issue.title}]({issue.url})")
+                    elif col == "URL":
+                        if non_mentioning_links:
+                            row_values.append(issue.url)
+                        else:
+                            row_values.append(issue.url)
+                    elif col == "Assignee":
+                        assignees = getattr(issue, 'assignees', [])
+                        row_values.append(assignees[0] if assignees else "Unassigned")
+                    elif col == "Author":
+                        row_values.append(getattr(issue, 'author', None) or "Unknown")
+                    elif col == "Time to first response":
+                        ttfr = getattr(issue, 'time_to_first_response', None)
+                        row_values.append(str(ttfr) if ttfr is not None else "N/A")
+                    elif col == "Time to close":
+                        ttc = getattr(issue, 'time_to_close', None)
+                        row_values.append(str(ttc) if ttc is not None else "N/A")
+                    elif col == "Time to answer":
+                        tta = getattr(issue, 'time_to_answer', None)
+                        row_values.append(str(tta) if tta is not None else "N/A")
+                    elif col == "Time in draft":
+                        tid = getattr(issue, 'time_in_draft', None)
+                        row_values.append(str(tid) if tid is not None else "N/A")
+                    elif col == "Created At":
+                        created = getattr(issue, 'created_at', None)
+                        row_values.append(str(created) if created is not None else "N/A")
+                    elif col == "Status":
+                        state = getattr(issue, 'state', None)
+                        row_values.append(state if state else "Unknown")
+                    elif col == "PR Comments":
+                        pr_comments = getattr(issue, 'pr_comments', None)
+                        row_values.append(str(pr_comments) if pr_comments is not None else "N/A")
+                    elif col.startswith("Time spent in "):
+                        label = col.replace("Time spent in ", "")
+                        issue_labels = getattr(issue, 'labels', {})
+                        label_time = issue_labels.get(label) if issue_labels else None
+                        row_values.append(str(label_time) if label_time is not None else "N/A")
+                    else:
+                        row_values.append("")
+                
+                file.write("| " + " | ".join(row_values) + " |\n")
 
 
 def write_overall_metrics_tables(
