@@ -181,8 +181,6 @@ def get_bool_env_var(env_var_name: str, default: bool = False) -> bool:
         The value of the environment variable as a boolean.
     """
     ev = os.environ.get(env_var_name, "")
-    if ev == "" and default:
-        return default
     return ev.strip().lower() == "true"
 
 
@@ -195,7 +193,6 @@ def get_int_env_var(env_var_name: str) -> int | None:
     Returns:
         The value of the environment variable as an integer or None.
     """
-    env_var = os.environ.get(env_var_name)
     if env_var is None or not env_var.strip():
         return None
     try:
