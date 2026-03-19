@@ -37,8 +37,5 @@ def measure_time_to_merge(
 
     merged_at = pull_request.merged_at
 
-    if ready_for_review_at:
-        return merged_at - ready_for_review_at
-
     created_at = pull_request.created_at
     return merged_at - created_at
