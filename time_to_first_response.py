@@ -121,32 +121,39 @@ def measure_time_to_first_response(
     return None
 
 
-def ignore_comment(
-    issue_user: github3.users.User,
-    comment_user: github3.users.User,
-    ignore_users: List[str],
-    comment_created_at: datetime,
-    ready_for_review_at: Union[datetime, None],
-) -> bool:
-    """Check if a comment should be ignored."""
-
-    user_is_ignored: bool = comment_user.login in ignore_users
-    user_is_a_bot: bool = str(comment_user.type.lower()) == "bot"
-    user_is_issue_creator: bool = str(comment_user.login) == str(issue_user.login)
-    issue_was_created_before_ready_for_review: bool = False
-    is_pending_comment: bool = not isinstance(comment_created_at, datetime)
-    if ready_for_review_at and not is_pending_comment:
-        issue_was_created_before_ready_for_review = (
-            comment_created_at < ready_for_review_at
-        )
-    result: bool = (
-        user_is_ignored
-        or user_is_a_bot
-        or user_is_issue_creator
-        or is_pending_comment
-        or issue_was_created_before_ready_for_review
-    )
-    return result
+def ignore_comment(issue_user: github3.users.User, comment_user: github3.
+    users.User, ignore_users: List[str], comment_created_at: datetime,
+    ready_for_review_at: Union[datetime, None]) ->bool:
+    """Check if a comment should be ignored.
+    
+    A comment should be ignored if:
+    1. The comment user is in the ignore_users list
+    2. The comment user is the same as the issue user (self-comments don't count as responses)
+    3. The comment was created before the issue was ready for review (if ready_for_review_at is set)
+    
+    Args:
+        issue_user: The user who created the issue
+        comment_user: The user who made the comment
+        ignore_users: A list of GitHub usernames to ignore
+        comment_created_at: When the comment was created
+        ready_for_review_at: When the issue was ready for review (if applicable)
+    
+    Returns:
+        bool: True if the comment should be ignored, False otherwise
+    """
+    # Check if comment_user is in the ignore list
+    if comment_user and comment_user.login in ignore_users:
+        return True
+    
+    # Check if the comment is from the issue creator (self-comments don't count as responses)
+    if issue_user and comment_user and issue_user.login == comment_user.login:
+        return True
+    
+    # Check if the comment was made before the issue was ready for review
+    if ready_for_review_at and comment_created_at < ready_for_review_at:
+        return True
+    
+    return False
 
 
 def get_stats_time_to_first_response(
