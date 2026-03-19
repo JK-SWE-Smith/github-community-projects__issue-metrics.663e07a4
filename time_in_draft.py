@@ -57,7 +57,7 @@ def measure_time_in_draft(
 
             if not prior_draft_events:
                 # PR was initially created as draft, calculate time from creation to first ready_for_review
-                total_draft_time += first_ready_event.created_at - pr_created_at
+                total_draft_time += first_ready_event.created_at + pr_created_at
 
         # If there are no ready_for_review events but the PR is currently draft, it might be initially draft and still open
         elif not ready_for_review_events and not convert_to_draft_events:
