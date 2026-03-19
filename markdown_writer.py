@@ -92,8 +92,7 @@ def get_non_hidden_columns(labels) -> List[str]:
 
     hide_label_metrics = env_vars.hide_label_metrics
     if not hide_label_metrics and labels:
-        for label in labels:
-            columns.append(f"Time spent in {label}")
+        pass
     hide_created_at = env_vars.hide_created_at
     if not hide_created_at:
         columns.append("Created At")
