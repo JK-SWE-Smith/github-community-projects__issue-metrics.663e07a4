@@ -83,10 +83,6 @@ def get_discussions(token: str, search_query: str, ghe: str):
 
         data = response_json["data"]
 
-        # Extract the discussions from the current page
-        for edge in data["search"]["edges"]:
-            discussions.append(edge["node"])
-
         # Check if there are more pages
         page_info = data["search"]["pageInfo"]
         if not page_info["hasNextPage"]:
