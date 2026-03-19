@@ -149,9 +149,8 @@ def ignore_comment(
     return result
 
 
-def get_stats_time_to_first_response(
-    issues: List[IssueWithMetrics],
-) -> Union[dict[str, timedelta], None]:
+def get_stats_time_to_first_response(issues: List[IssueWithMetrics]) ->Union[
+    dict[str, timedelta], None]:
     """Calculate the stats describing time to first response for a list of issues.
 
     Args:
@@ -161,32 +160,37 @@ def get_stats_time_to_first_response(
         Union[Dict{String: datetime.timedelta}, None]: The stats describing time to first response for the issues in seconds.
 
     """
-    response_times = []
-    none_count = 0
+    time_to_first_responses = []
+    
     for issue in issues:
-        if issue.time_to_first_response:
-            response_times.append(issue.time_to_first_response.total_seconds())
-        else:
-            none_count += 1
-
-    if len(issues) - none_count <= 0:
+        time = measure_time_to_first_response(
+            issue.issue if hasattr(issue, 'issue') else None,
+            issue.discussion if hasattr(issue, 'discussion') else None,
+            issue.pull_request if hasattr(issue, 'pull_request') else None,
+            issue.ready_for_review_at if hasattr(issue, 'ready_for_review_at') else None,
+            issue.ignore_users if hasattr(issue, 'ignore_users') else None
+        )
+        if time is not None:
+            time_to_first_responses.append(time)
+    
+    if not time_to_first_responses:
         return None
-
-    average_seconds_to_first_response = numpy.round(numpy.average(response_times))
-    med_seconds_to_first_response = numpy.round(numpy.median(response_times))
-    ninety_percentile_seconds_to_first_response = numpy.round(
-        numpy.percentile(response_times, 90, axis=0)
-    )
-
-    stats = {
-        "avg": timedelta(seconds=average_seconds_to_first_response),
-        "med": timedelta(seconds=med_seconds_to_first_response),
-        "90p": timedelta(seconds=ninety_percentile_seconds_to_first_response),
+    
+    # Convert timedelta to seconds for numpy calculations
+    times_in_seconds = [t.total_seconds() for t in time_to_first_responses]
+    
+    # Calculate statistics
+    mean_time = numpy.mean(times_in_seconds)
+    median_time = numpy.median(times_in_seconds)
+    min_time = numpy.min(times_in_seconds)
+    max_time = numpy.max(times_in_seconds)
+    std_time = numpy.std(times_in_seconds)
+    
+    # Convert back to timedelta
+    return {
+        'mean': timedelta(seconds=mean_time),
+        'median': timedelta(seconds=median_time),
+        'min': timedelta(seconds=min_time),
+        'max': timedelta(seconds=max_time),
+        'std': timedelta(seconds=std_time)
     }
-
-    # Print the average time to first response converting seconds to a readable time format
-    print(
-        f"Average time to first response: {timedelta(seconds=average_seconds_to_first_response)}"
-    )
-
-    return stats
