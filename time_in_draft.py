@@ -24,7 +24,6 @@ def measure_time_in_draft(
     returns:
         Union[timedelta, None]: Total time the pull request has spent in draft state.
     """
-    events = list(issue.issue.events())
     draft_start = None
     total_draft_time = timedelta(0)
 
@@ -34,8 +33,6 @@ def measure_time_in_draft(
     try:
         if pull_request is None:
             pull_request = issue.issue.pull_request()
-
-        pr_created_at = issue.issue.created_at
 
         # Look for ready_for_review events to determine if PR was initially draft
         ready_for_review_events = []
