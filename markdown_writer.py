@@ -50,7 +50,7 @@ from classes import IssueWithMetrics
 from config import get_env_vars
 
 
-def get_non_hidden_columns(labels) -> List[str]:
+def get_non_hidden_columns(labels) ->List[str]:
     """
     Get a list of the columns that are not hidden.
 
@@ -61,50 +61,27 @@ def get_non_hidden_columns(labels) -> List[str]:
         List[str]: A list of the columns that are not hidden.
 
     """
-    columns = ["Title", "URL"]
+    # Default columns to always include
+    columns = [
+        "Time to first response",
+        "Time to close",
+        "Time to answer",
+        "Time in draft",
+        "Created At",
+        "Status",
+    ]
 
-    env_vars = get_env_vars()
-
-    # Find the number of columns and which are to be hidden
-    hide_assignee = env_vars.hide_assignee
-    if not hide_assignee:
-        columns.append("Assignee")
-
-    hide_author = env_vars.hide_author
-    if not hide_author:
-        columns.append("Author")
-
-    hide_time_to_first_response = env_vars.hide_time_to_first_response
-    if not hide_time_to_first_response:
-        columns.append("Time to first response")
-
-    hide_time_to_close = env_vars.hide_time_to_close
-    if not hide_time_to_close:
-        columns.append("Time to close")
-
-    hide_time_to_answer = env_vars.hide_time_to_answer
-    if not hide_time_to_answer:
-        columns.append("Time to answer")
-
-    enable_time_in_draft = env_vars.draft_pr_tracking
-    if enable_time_in_draft:
-        columns.append("Time in draft")
-
-    hide_label_metrics = env_vars.hide_label_metrics
-    if not hide_label_metrics and labels:
+    # Add label-specific columns if labels are provided
+    if labels:
         for label in labels:
             columns.append(f"Time spent in {label}")
-    hide_created_at = env_vars.hide_created_at
-    if not hide_created_at:
-        columns.append("Created At")
 
-    hide_status = env_vars.hide_status
-    if not hide_status:
-        columns.append("Status")
+    # Add PR Comments column
+    columns.append("PR Comments")
 
-    hide_pr_statistics = env_vars.hide_pr_statistics
-    if not hide_pr_statistics:
-        columns.append("PR Comments")
+    # Add Author and Assignee columns
+    columns.append("Author")
+    columns.append("Assignee")
 
     return columns
 
