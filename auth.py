@@ -49,12 +49,9 @@ def auth_to_github(
     return github_connection  # type: ignore
 
 
-def get_github_app_installation_token(
-    ghe: str,
-    gh_app_id: str,
-    gh_app_private_key_bytes: bytes,
-    gh_app_installation_id: str,
-) -> str | None:
+def get_github_app_installation_token(ghe: str, gh_app_id: str,
+    gh_app_private_key_bytes: bytes, gh_app_installation_id: str) ->(str | None
+    ):
     """
     Get a GitHub App Installation token.
     API: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation # noqa: E501
@@ -68,14 +65,27 @@ def get_github_app_installation_token(
     Returns:
         str: the GitHub App token
     """
-    jwt_headers = github3.apps.create_jwt_headers(gh_app_private_key_bytes, gh_app_id)
-    api_endpoint = f"{ghe}/api/v3" if ghe else "https://api.github.com"
-    url = f"{api_endpoint}/app/installations/{gh_app_installation_id}/access_tokens"
+    if ghe:
+        gh = github3.github.GitHubEnterprise(url=ghe)
+    else:
+        gh = github3.github.GitHub()
 
-    try:
-        response = requests.post(url, headers=jwt_headers, json=None, timeout=5)
-        response.raise_for_status()
-    except requests.exceptions.RequestException as e:
-        print(f"Request failed: {e}")
-        return None
-    return response.json().get("token")
+    gh.login_as_app_installation(
+        gh_app_private_key_bytes, int(gh_app_id), int(gh_app_installation_id)
+    )
+
+    # Determine the API base URL
+    if ghe:
+        api_base_url = f"{ghe}/api/v3"
+    else:
+        api_base_url = "https://api.github.com"
+
+    url = f"{api_base_url}/app/installations/{gh_app_installation_id}/access_tokens"
+
+    response = gh.session.post(url)
+
+    if response.status_code == 201:
+        data = response.json()
+        return data.get("token")
+
+    return None
