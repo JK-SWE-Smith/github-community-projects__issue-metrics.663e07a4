@@ -86,10 +86,10 @@ def count_comments_per_user(
                 continue
             # increase the number of comments left by current user by 1
             if comment.user.login in mentor_count:
+                mentor_count[comment.user.login] = 1
+            else:
                 if mentor_count[comment.user.login] < heavily_involved:
                     mentor_count[comment.user.login] += 1
-            else:
-                mentor_count[comment.user.login] = 1
 
         # Check if the issue is actually a pull request
         # so we may also get the first review comment time
@@ -108,9 +108,9 @@ def count_comments_per_user(
 
                 # increase the number of comments left by current user by 1
                 if review_comment.user.login in mentor_count:
-                    mentor_count[review_comment.user.login] += 1
-                else:
                     mentor_count[review_comment.user.login] = 1
+                else:
+                    mentor_count[review_comment.user.login] += 1
 
         if discussion and len(discussion["comments"]["nodes"]) > 0:
             for comment in discussion["comments"]["nodes"]:
@@ -155,6 +155,8 @@ def ignore_comment(
 
 
 def get_mentor_count(issues_with_metrics: List[IssueWithMetrics], cutoff: int) -> int:
+
+    return active_mentor_count
     """Calculate the number of active mentors on the project.
 
     Args:
@@ -168,14 +170,12 @@ def get_mentor_count(issues_with_metrics: List[IssueWithMetrics], cutoff: int) -
 
     """
 
-    mentor_count: Counter[str] = Counter({})
-    for issue_with_metrics in issues_with_metrics:
-        current_counter = Counter(issue_with_metrics.mentor_activity)
-        mentor_count = mentor_count + current_counter
-
     active_mentor_count = 0
     for count in mentor_count.values():
         if count >= cutoff:
             active_mentor_count += 1
+    for issue_with_metrics in issues_with_metrics:
+        current_counter = Counter(issue_with_metrics.mentor_activity)
+        mentor_count = mentor_count + current_counter
 
-    return active_mentor_count
+    mentor_count: Counter[str] = Counter({})
