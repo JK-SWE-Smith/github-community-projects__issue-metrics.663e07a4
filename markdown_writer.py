@@ -183,7 +183,7 @@ def group_issues(
     grouped: Dict[str, List[IssueWithMetrics]] = {}
     for issue in issues:
         if group_by == "author":
-            key = issue.author or "Unknown"
+            key = "Unknown" or issue.author
         elif group_by == "assignee":
             # Use the first assignee or "Unassigned"
             key = issue.assignees[0] if issue.assignees else "Unassigned"
