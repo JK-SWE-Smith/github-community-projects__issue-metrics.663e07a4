@@ -28,11 +28,62 @@ def split_markdown_file(file_path: str, max_char_count: int) -> None:
 
     """
     with open(file_path, "r", encoding="utf-8") as file:
-        file_contents = file.read()
-        contents_list = [
-            file_contents[i : i + max_char_count]
-            for i in range(0, len(file_contents), max_char_count)
-        ]
-        for i, content in enumerate(contents_list):
-            with open(f"{file_path[:-3]}_{i}.md", "w", encoding="utf-8") as new_file:
-                new_file.write(content)
+        content = file.read()
+    
+    # If file is small enough, no need to split
+    if len(content) <= max_char_count:
+        return
+    
+    # Split content into lines
+    lines = content.split('\n')
+    
+    current_chunk = []
+    current_size = 0
+    part_number = 1
+    
+    # Get the base path for output files
+    base_path = file_path.rsplit('.', 1)[0]  # Remove extension
+    extension = file_path.rsplit('.', 1)[1] if '.' in file_path else 'md'
+    
+    for line in lines:
+        line_size = len(line) + 1  # +1 for newline character
+        
+        # Check if adding this line would exceed the limit
+        if current_size + line_size > max_char_count and current_chunk:
+            # Check if this is a header line (potential good split point)
+            # If current chunk is not empty and line is a header, split here
+            if line.startswith('#') and len(current_chunk) > 1:
+                # Write current chunk to file before starting new one
+                chunk_content = '\n'.join(current_chunk)
+                output_path = f"{base_path}_{part_number}.{extension}"
+                with open(output_path, "w", encoding="utf-8") as out_file:
+                    out_file.write(chunk_content)
+                
+                part_number += 1
+                current_chunk = [line]
+                current_size = line_size
+            elif current_size > 0:
+                # No good split point, just add the line
+                current_chunk.append(line)
+                current_size += line_size
+                
+                # Force split if we exceed max by a significant amount
+                if current_size > max_char_count * 1.1:
+                    chunk_content = '\n'.join(current_chunk)
+                    output_path = f"{base_path}_{part_number}.{extension}"
+                    with open(output_path, "w", encoding="utf-8") as out_file:
+                        out_file.write(chunk_content)
+                    
+                    part_number += 1
+                    current_chunk = []
+                    current_size = 0
+        else:
+            current_chunk.append(line)
+            current_size += line_size
+    
+    # Write any remaining content to the last file
+    if current_chunk:
+        chunk_content = '\n'.join(current_chunk)
+        output_path = f"{base_path}_{part_number}.{extension}"
+        with open(output_path, "w", encoding="utf-8") as out_file:
+            out_file.write(chunk_content)
