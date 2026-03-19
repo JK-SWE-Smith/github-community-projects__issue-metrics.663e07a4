@@ -30,7 +30,7 @@ def get_label_events(
     return label_events
 
 
-def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
+def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) ->dict:
     """
     Calculate the time spent with the given labels on a given issue.
 
@@ -41,67 +41,43 @@ def get_label_metrics(issue: github3.issues.Issue, labels: List[str]) -> dict:
     Returns:
         dict: A dictionary containing the time spent in each label or None.
     """
-    label_metrics: dict = {}
     label_events = get_label_events(issue, labels)
-    label_last_event_type: dict = {}
-
-    for label in labels:
-        label_metrics[label] = None
-
-    # If the event is one of the labels we're looking for, add the time to the dictionary
-    unlabeled = {}
-    labeled = {}
-    if not label_events:
-        return label_metrics
-
-    # Calculate the time to add or subtract to the time spent in label based on the label events
+    
+    # Sort events by creation time
+    label_events.sort(key=lambda e: e.created_at)
+    
+    # Initialize time tracking for each label
+    time_in_labels: dict[str, timedelta | None] = {label: None for label in labels}
+    
+    # Track when each label was added
+    label_start_times: dict[str, datetime] = {}
+    
     for event in label_events:
-        # Skip labeling events that have occurred past issue close time
-        if issue.closed_at is not None and (
-            event.created_at >= datetime.fromisoformat(issue.closed_at)
-        ):
-            continue
-
+        label_name = event.label["name"]
+        
         if event.event == "labeled":
-            labeled[event.label["name"]] = True
-            if event.label["name"] in labels:
-                if label_metrics[event.label["name"]] is None:
-                    label_metrics[event.label["name"]] = timedelta(0)
-                label_metrics[
-                    event.label["name"]
-                ] -= event.created_at - datetime.fromisoformat(issue.created_at)
-                label_last_event_type[event.label["name"]] = "labeled"
-        elif event.event == "unlabeled":
-            unlabeled[event.label["name"]] = True
-            if event.label["name"] in labels:
-                if label_metrics[event.label["name"]] is None:
-                    label_metrics[event.label["name"]] = timedelta(0)
-                label_metrics[
-                    event.label["name"]
-                ] += event.created_at - datetime.fromisoformat(issue.created_at)
-                label_last_event_type[event.label["name"]] = "unlabeled"
-
-    for label in labels:
-        if label in labeled:
-            # if the issue is closed, add the time from the issue creation to the closed_at time
-            if issue.state == "closed":
-                # Only add the final (closed_at - created_at) span if the label was still applied at closure.
-                if label_last_event_type.get(label) != "labeled":
-                    continue
-                label_metrics[label] += datetime.fromisoformat(
-                    issue.closed_at
-                ) - datetime.fromisoformat(issue.created_at)
-            else:
-                # skip label if last labeling event is 'unlabeled' and issue is still open
-                if label_last_event_type[label] == "unlabeled":
-                    continue
-
-                # if the issue is open, add the time from the issue creation to now
-                label_metrics[label] += datetime.now(pytz.utc) - datetime.fromisoformat(
-                    issue.created_at
-                )
-
-    return label_metrics
+            # Record when this label was added
+            label_start_times[label_name] = event.created_at
+            # Initialize time tracking for this label if not already done
+            if time_in_labels[label_name] is None:
+                time_in_labels[label_name] = timedelta(0)
+        elif event.event == "unlabeled" and label_name in label_start_times:
+            # Calculate duration from when label was added to when it was removed
+            duration = event.created_at - label_start_times[label_name]
+            time_in_labels[label_name] += duration
+            del label_start_times[label_name]
+    
+    # For labels still active, calculate time from last event to now or issue close time
+    current_time = datetime.now(pytz.UTC)
+    end_time = issue.closed_at if issue.closed_at else current_time
+    
+    for label_name, start_time in label_start_times.items():
+        if time_in_labels[label_name] is None:
+            time_in_labels[label_name] = timedelta(0)
+        duration = end_time - start_time
+        time_in_labels[label_name] += duration
+    
+    return time_in_labels
 
 
 def get_stats_time_in_labels(
