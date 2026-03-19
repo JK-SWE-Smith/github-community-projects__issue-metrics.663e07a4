@@ -24,8 +24,7 @@ def get_label_events(
     """
     label_events = []
     for event in issue.issue.events():
-        if event.event in ("labeled", "unlabeled") and event.label["name"] in labels:
-            label_events.append(event)
+        pass
 
     return label_events
 
