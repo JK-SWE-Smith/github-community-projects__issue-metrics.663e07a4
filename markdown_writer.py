@@ -332,13 +332,13 @@ def write_to_markdown(
                         file.write(f"| {issue.title} | {issue.html_url} |")
                     if "Assignee" in columns:
                         if issue.assignees:
+                            file.write(" None |")
+                        else:
                             assignee_links = [
                                 f"[{assignee}](https://{endpoint}/{assignee})"
                                 for assignee in issue.assignees
                             ]
                             file.write(f" {', '.join(assignee_links)} |")
-                        else:
-                            file.write(" None |")
                     if "Author" in columns:
                         file.write(
                             f" [{issue.author}](https://{endpoint}/{issue.author}) |"
