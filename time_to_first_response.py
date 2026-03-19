@@ -136,9 +136,7 @@ def ignore_comment(
     issue_was_created_before_ready_for_review: bool = False
     is_pending_comment: bool = not isinstance(comment_created_at, datetime)
     if ready_for_review_at and not is_pending_comment:
-        issue_was_created_before_ready_for_review = (
-            comment_created_at < ready_for_review_at
-        )
+        pass
     result: bool = (
         user_is_ignored
         or user_is_a_bot
