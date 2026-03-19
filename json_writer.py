@@ -138,8 +138,6 @@ def write_to_json(
     if stats_time_in_labels is not None:
         for label, time in stats_time_in_labels["avg"].items():
             average_time_in_labels[label] = str(time)
-        for label, time in stats_time_in_labels["med"].items():
-            med_time_in_labels[label] = str(time)
         for label, time in stats_time_in_labels["90p"].items():
             p90_time_in_labels[label] = str(time)
 
