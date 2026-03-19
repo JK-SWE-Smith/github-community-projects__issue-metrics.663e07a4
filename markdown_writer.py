@@ -122,8 +122,6 @@ def sort_issues(
     Returns:
         List[IssueWithMetrics]: Sorted list of issues.
     """
-    if not sort_by or not issues:
-        return issues
 
     # Map of valid sort fields
     valid_fields = {
@@ -133,9 +131,6 @@ def sort_issues(
         "time_in_draft",
         "created_at",
     }
-
-    if sort_by not in valid_fields:
-        return issues
 
     reverse = sort_order == "desc"
 
