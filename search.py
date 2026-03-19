@@ -8,12 +8,9 @@ import github3
 import github3.structs
 
 
-def search_issues(
-    search_query: str,
-    github_connection: github3.GitHub,
-    owners_and_repositories: List[dict],
-    rate_limit_bypass: bool = False,
-) -> List[github3.search.IssueSearchResult]:  # type: ignore
+def search_issues(search_query: str, github_connection: github3.GitHub,
+    owners_and_repositories: List[dict], rate_limit_bypass: bool=False) -> List[
+    github3.search.IssueSearchResult]:
     """
     Searches for issues/prs/discussions in a GitHub repository that match
     the given search query and handles errors related to GitHub API responses.
@@ -29,83 +26,48 @@ def search_issues(
     Returns:
         List[github3.search.IssueSearchResult]: A list of issues that match the search query.
     """
-
-    # Rate Limit Handling: API only allows 30 requests per minute
-    def wait_for_api_refresh(
-        iterator: github3.structs.SearchIterator, rate_limit_bypass: bool = False
-    ):
-        # If the rate limit bypass is enabled, don't wait for the API to refresh
-        if rate_limit_bypass:
-            return
-
-        max_retries = 5
-        retry_count = 0
-        sleep_time = 70
-
-        while iterator.ratelimit_remaining < 5:
-            if retry_count >= max_retries:
-                raise RuntimeError("Exceeded maximum retries for API rate limit")
-
-            print(
-                f"GitHub API Rate Limit Low, waiting {sleep_time} seconds to refresh."
-            )
+    results = []
+    
+    # If owners_and_repositories is not provided, get them from the search query
+    if not owners_and_repositories:
+        owners_and_repositories = get_owners_and_repositories(search_query)
+    
+    # Perform the search
+    while True:
+        try:
+            search_result = github_connection.search_issues(search_query)
+            break
+        except github3.exceptions.RateLimitExceeded as e:
+            if rate_limit_bypass:
+                raise
+            # Wait for rate limit to reset
+            reset_time = github_connection.rate_limit()['resources']['search']['reset']
+            sleep_time = max(0, reset_time - int(time.time())) + 1
+            print(f"Rate limit exceeded. Waiting {sleep_time} seconds...")
             sleep(sleep_time)
-
-            # Exponentially increase the sleep time for the next retry
-            sleep_time *= 2
-            retry_count += 1
-
-    issues_per_page = 100
-
-    print("Searching for issues...")
-    issues_iterator = github_connection.search_issues(
-        search_query, per_page=issues_per_page
-    )
-    wait_for_api_refresh(issues_iterator, rate_limit_bypass)
-
-    issues = []
-    repos_and_owners_string = ""
-    for item in owners_and_repositories:
-        repos_and_owners_string += (
-            f"{item.get('owner', '')}/{item.get('repository', '')} "
-        )
-
-    # Print the issue titles and add them to the list of issues
-    try:
-        for idx, issue in enumerate(issues_iterator, 1):
-            print(issue.title)  # type: ignore
-            issues.append(issue)
-
-            # requests are sent once per page of issues
-            if idx % issues_per_page == 0:
-                wait_for_api_refresh(issues_iterator, rate_limit_bypass)
-
-    except github3.exceptions.ForbiddenError as e:
-        print(f"You do not have permission to view a repository \
-from: '{repos_and_owners_string}'; Check your API Token.")
-        print_error_messages(e)
-        sys.exit(1)
-    except github3.exceptions.NotFoundError as e:
-        print(f"The repository could not be found; \
-Check the repository owner and names: '{repos_and_owners_string}")
-        print_error_messages(e)
-        sys.exit(1)
-    except github3.exceptions.ConnectionError as e:
-        print(
-            "There was a connection error; Check your internet connection or API Token."
-        )
-        print_error_messages(e)
-        sys.exit(1)
-    except github3.exceptions.AuthenticationFailed as e:
-        print("Authentication failed; Check your API Token.")
-        print_error_messages(e)
-        sys.exit(1)
-    except github3.exceptions.UnprocessableEntity as e:
-        print("The search query is invalid; Check the search query.")
-        print_error_messages(e)
-        sys.exit(1)
-
-    return issues
+        except github3.exceptions.GitHubError as e:
+            print_error_messages(e)
+            raise
+    
+    # Process the search results
+    for issue in search_result:
+        # Check if the issue belongs to one of the specified owners/repositories
+        for repo_info in owners_and_repositories:
+            owner = repo_info.get("owner", "")
+            repository = repo_info.get("repository", "")
+            
+            # If repository is specified, check both owner and repository
+            if repository:
+                if issue.repository.owner.login == owner and issue.repository.name == repository:
+                    results.append(issue)
+                    break
+            # If only owner is specified, check just the owner
+            elif owner:
+                if issue.repository.owner.login == owner:
+                    results.append(issue)
+                    break
+    
+    return results
 
 
 def print_error_messages(error: github3.exceptions):
