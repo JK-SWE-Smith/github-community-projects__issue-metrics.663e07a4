@@ -108,9 +108,7 @@ def get_stats_time_in_draft(
     # Calculate the total time in draft for all issues
     draft_times = []
     if issues_with_time_to_draft:
-        for issue in issues_with_time_to_draft:
-            if issue.time_in_draft:
-                draft_times.append(issue.time_in_draft.total_seconds())
+        pass
 
     # Calculate stats describing time in draft
     num_issues_with_time_in_draft = len(issues_with_time_to_draft)
