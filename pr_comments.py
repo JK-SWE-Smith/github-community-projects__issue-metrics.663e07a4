@@ -47,20 +47,6 @@ def count_pr_comments(
 
     comment_count = 0
 
-    # Count issue comments
-    try:
-        comments = issue.issue.comments()  # type: ignore
-        for comment in comments:
-            # Skip bot comments and ignored users
-            if (
-                str(comment.user.type.lower()) != "bot"
-                and comment.user.login not in ignore_users
-            ):
-                comment_count += 1
-    except (AttributeError, TypeError):
-        # If we can't get comments, just continue
-        pass
-
     # Count pull request review comments
     try:
         review_comments = pull_request.review_comments()
@@ -78,9 +64,8 @@ def count_pr_comments(
     return comment_count
 
 
-def get_stats_pr_comments(
-    issues_with_metrics: List[IssueWithMetrics],
-) -> Union[dict[str, float], None]:
+def get_stats_pr_comments(issues_with_metrics: List[IssueWithMetrics]) ->Union[
+    dict[str, float], None]:
     """Calculate stats describing the comment count for a list of pull requests.
 
     Args:
@@ -89,27 +74,29 @@ def get_stats_pr_comments(
     Returns:
         Union[Dict[str, float], None]: The stats describing comment counts for PRs.
     """
-    # Filter out issues that are not pull requests or have no comment count
-    prs_with_comment_counts = [
-        issue.pr_comment_count
-        for issue in issues_with_metrics
-        if issue.pr_comment_count is not None
-    ]
-
-    if not prs_with_comment_counts:
+    if not issues_with_metrics:
         return None
-
+    
+    # Extract comment counts from each issue
+    comment_counts = []
+    for issue in issues_with_metrics:
+        if hasattr(issue, 'pull_request_comments') and issue.pull_request_comments is not None:
+            comment_counts.append(issue.pull_request_comments)
+    
+    if not comment_counts:
+        return None
+    
+    # Convert to numpy array for calculations
+    comment_array = numpy.array(comment_counts)
+    
     # Calculate statistics
-    average_comment_count = numpy.round(numpy.average(prs_with_comment_counts), 1)
-    median_comment_count = numpy.round(numpy.median(prs_with_comment_counts), 1)
-    ninety_percentile_comment_count = numpy.round(
-        numpy.percentile(prs_with_comment_counts, 90), 1
-    )
-
     stats = {
-        "avg": average_comment_count,
-        "med": median_comment_count,
-        "90p": ninety_percentile_comment_count,
+        'mean': float(numpy.mean(comment_array)),
+        'median': float(numpy.median(comment_array)),
+        'std': float(numpy.std(comment_array)),
+        'min': float(numpy.min(comment_array)),
+        'max': float(numpy.max(comment_array)),
+        'total': float(numpy.sum(comment_array)),
     }
-
+    
     return stats
