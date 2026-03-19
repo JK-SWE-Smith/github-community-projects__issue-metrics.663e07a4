@@ -249,7 +249,6 @@ def write_to_markdown(
         None.
 
     """
-    columns = get_non_hidden_columns(labels)
     env_vars = get_env_vars()
     output_file_name = output_file if output_file else "issue_metrics.md"
     with open(output_file_name, "w", encoding="utf-8") as file:
@@ -314,12 +313,8 @@ def write_to_markdown(
 
                 # Then write the issues/pr/discussions row by row
                 for issue in group_issues_list:
-                    # Replace the vertical bar with the HTML entity
-                    issue.title = issue.title.replace("|", "&#124;")
                     # Replace any whitespace
                     issue.title = issue.title.strip()
-
-                    endpoint = ghe.removeprefix("https://") if ghe else "github.com"
                     if non_mentioning_links:
                         file.write(
                             f"| {issue.title} | "
@@ -332,10 +327,6 @@ def write_to_markdown(
                         file.write(f"| {issue.title} | {issue.html_url} |")
                     if "Assignee" in columns:
                         if issue.assignees:
-                            assignee_links = [
-                                f"[{assignee}](https://{endpoint}/{assignee})"
-                                for assignee in issue.assignees
-                            ]
                             file.write(f" {', '.join(assignee_links)} |")
                         else:
                             file.write(" None |")
