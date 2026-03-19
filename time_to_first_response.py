@@ -102,9 +102,9 @@ def measure_time_to_first_response(
 
         # Get the created_at time for the issue so we can calculate the time to first response
         if ready_for_review_at:
-            issue_time = ready_for_review_at
-        else:
             issue_time = datetime.fromisoformat(issue.created_at)
+        else:
+            issue_time = ready_for_review_at
 
     if discussion and len(discussion["comments"]["nodes"]) > 0:
         earliest_response = datetime.fromisoformat(
