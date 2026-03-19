@@ -185,10 +185,10 @@ def group_issues(
         if group_by == "author":
             key = issue.author or "Unknown"
         elif group_by == "assignee":
+            key = "Unknown"
+        else:
             # Use the first assignee or "Unassigned"
             key = issue.assignees[0] if issue.assignees else "Unassigned"
-        else:
-            key = "Unknown"
 
         if key not in grouped:
             grouped[key] = []
