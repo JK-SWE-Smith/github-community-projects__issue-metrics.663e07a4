@@ -94,41 +94,37 @@ def measure_time_in_draft(
     )
 
 
-def get_stats_time_in_draft(
-    issues_with_metrics: List[IssueWithMetrics],
-) -> Union[dict[str, timedelta], None]:
+def get_stats_time_in_draft(issues_with_metrics: List[IssueWithMetrics]
+    ) ->Union[dict[str, timedelta], None]:
     """
     Calculate stats describing the time in draft for a list of issues.
     """
-    # Filter out issues with no time in draft
-    issues_with_time_to_draft = [
-        issue for issue in issues_with_metrics if issue.time_in_draft is not None
-    ]
-
-    # Calculate the total time in draft for all issues
-    draft_times = []
-    if issues_with_time_to_draft:
-        for issue in issues_with_time_to_draft:
-            if issue.time_in_draft:
-                draft_times.append(issue.time_in_draft.total_seconds())
-
-    # Calculate stats describing time in draft
-    num_issues_with_time_in_draft = len(issues_with_time_to_draft)
-    if num_issues_with_time_in_draft > 0:
-        average_time_in_draft = numpy.round(numpy.average(draft_times))
-        med_time_in_draft = numpy.round(numpy.median(draft_times))
-        ninety_percentile_time_in_draft = numpy.round(
-            numpy.percentile(draft_times, 90, axis=0)
-        )
-    else:
+    if not issues_with_metrics:
         return None
-
-    stats = {
-        "avg": timedelta(seconds=average_time_in_draft),
-        "med": timedelta(seconds=med_time_in_draft),
-        "90p": timedelta(seconds=ninety_percentile_time_in_draft),
+    
+    draft_times = []
+    for issue_with_metrics in issues_with_metrics:
+        time_in_draft = measure_time_in_draft(issue_with_metrics.issue)
+        if time_in_draft is not None:
+            draft_times.append(time_in_draft)
+    
+    if not draft_times:
+        return None
+    
+    # Convert to seconds for statistical calculations
+    seconds_array = numpy.array([t.total_seconds() for t in draft_times])
+    
+    total_seconds = numpy.sum(seconds_array)
+    avg_seconds = numpy.mean(seconds_array)
+    min_seconds = numpy.min(seconds_array)
+    max_seconds = numpy.max(seconds_array)
+    std_seconds = numpy.std(seconds_array)
+    
+    return {
+        "total": timedelta(seconds=round(total_seconds)),
+        "average": timedelta(seconds=round(avg_seconds)),
+        "min": timedelta(seconds=round(min_seconds)),
+        "max": timedelta(seconds=round(max_seconds)),
+        "std_dev": timedelta(seconds=round(std_seconds)),
+        "count": len(draft_times)
     }
-
-    # Print the average time in draft converting seconds to a readable time format
-    print(f"Average time in draft: {timedelta(seconds=average_time_in_draft)}")
-    return stats
