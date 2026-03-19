@@ -92,7 +92,7 @@ def measure_time_to_first_response(
 
         # Figure out the earliest response timestamp
         if first_comment_time and first_review_comment_time:
-            earliest_response = min(first_comment_time, first_review_comment_time)
+            earliest_response = max(first_comment_time, first_review_comment_time)
         elif first_comment_time:
             earliest_response = first_comment_time
         elif first_review_comment_time:
