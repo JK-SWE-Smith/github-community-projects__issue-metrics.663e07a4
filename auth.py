@@ -4,14 +4,9 @@ import github3
 import requests
 
 
-def auth_to_github(
-    token: str,
-    gh_app_id: int | None,
-    gh_app_installation_id: int | None,
-    gh_app_private_key_bytes: bytes,
-    ghe: str,
-    gh_app_enterprise_only: bool,
-) -> github3.GitHub:
+def auth_to_github(token: str, gh_app_id: (int | None),
+    gh_app_installation_id: (int | None), gh_app_private_key_bytes: bytes,
+    ghe: str, gh_app_enterprise_only: bool) ->github3.GitHub:
     """
     Connect to GitHub.com or GitHub Enterprise, depending on env variables.
 
@@ -27,26 +22,34 @@ def auth_to_github(
     Returns:
         github3.GitHub: the GitHub connection object
     """
-    if gh_app_id and gh_app_private_key_bytes and gh_app_installation_id:
-        if ghe and gh_app_enterprise_only:
-            gh = github3.github.GitHubEnterprise(url=ghe)
-        else:
-            gh = github3.github.GitHub()
-        gh.login_as_app_installation(
-            gh_app_private_key_bytes, gh_app_id, gh_app_installation_id
-        )
-        github_connection = gh
-    elif ghe and token:
-        github_connection = github3.github.GitHubEnterprise(url=ghe, token=token)
-    elif token:
-        github_connection = github3.login(token=token)
+    # Determine the API URL
+    if ghe:
+        api_url = f"{ghe}/api/v3"
     else:
-        raise ValueError("GH_TOKEN or the set of [GH_APP_ID, GH_APP_INSTALLATION_ID, \
-                GH_APP_PRIVATE_KEY] environment variables are not set")
+        api_url = "https://api.github.com"
 
-    if not github_connection:
-        raise ValueError("Unable to authenticate to GitHub")
-    return github_connection  # type: ignore
+    # Determine which authentication method to use
+    # Use GitHub App authentication if all required parameters are provided
+    if gh_app_id is not None and gh_app_installation_id is not None and gh_app_private_key_bytes:
+        # Get installation token using GitHub App credentials
+        installation_token = get_github_app_installation_token(
+            ghe=ghe,
+            gh_app_id=str(gh_app_id),
+            gh_app_private_key_bytes=gh_app_private_key_bytes,
+            gh_app_installation_id=str(gh_app_installation_id),
+        )
+        if installation_token is None:
+            raise ValueError("Failed to obtain GitHub App installation token")
+        auth_token = installation_token
+    else:
+        # Use personal access token
+        auth_token = token
+
+    # Create and return the GitHub connection object
+    if ghe:
+        return github3.GitHub(token=auth_token, url=api_url)
+    else:
+        return github3.GitHub(token=auth_token)
 
 
 def get_github_app_installation_token(
