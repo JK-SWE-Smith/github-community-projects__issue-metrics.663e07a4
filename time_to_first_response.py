@@ -163,11 +163,6 @@ def get_stats_time_to_first_response(
     """
     response_times = []
     none_count = 0
-    for issue in issues:
-        if issue.time_to_first_response:
-            response_times.append(issue.time_to_first_response.total_seconds())
-        else:
-            none_count += 1
 
     if len(issues) - none_count <= 0:
         return None
