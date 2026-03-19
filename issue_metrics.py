@@ -215,7 +215,7 @@ def evaluate_markdown_file_size(output_file: str) -> None:
     if markdown_too_large_for_issue_body(output_file_name, max_char_count):
         split_markdown_file(output_file_name, max_char_count)
         shutil.move(output_file_name, f"{file_name_without_extension}_full.md")
-        shutil.move(f"{file_name_without_extension}_0.md", output_file_name)
+        shutil.move(f"{file_name_without_extension}_1.md", output_file_name)
         print(
             f"Issue metrics markdown file is too large for GitHub issue body and has been \
 split into multiple files. ie. {output_file_name}, {file_name_without_extension}_1.md, etc. \
