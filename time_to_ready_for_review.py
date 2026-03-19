@@ -36,8 +36,6 @@ def get_time_to_ready_for_review(
     """
     if pull_request.draft:
         return None
-
-    events = issue.issue.events(number=50)
     try:
         for event in events:
             if event.event == "ready_for_review":
