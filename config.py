@@ -133,40 +133,41 @@ class EnvVars:
         self.sort_order = sort_order
 
     def __repr__(self):
+        """TODO: Implement this function"""
         return (
-            "EnvVars("
-            f"{self.gh_app_id}, "
-            f"{self.gh_app_installation_id}, "
-            f"{self.gh_app_private_key_bytes}, "
-            f"{self.gh_app_enterprise_only}, "
-            f"{self.gh_token}, "
-            f"{self.ghe}, "
-            f"{self.hide_assignee}, "
-            f"{self.hide_author}, "
-            f"{self.hide_items_closed_count}, "
-            f"{self.hide_label_metrics}, "
-            f"{self.hide_time_to_answer}, "
-            f"{self.hide_time_to_close}, "
-            f"{self.hide_time_to_first_response}, "
-            f"{self.hide_created_at}, "
-            f"{self.hide_status}, "
-            f"{self.ignore_users}, "
-            f"{self.labels_to_measure}, "
-            f"{self.enable_mentor_count}, "
-            f"{self.min_mentor_comments}, "
-            f"{self.max_comments_eval}, "
-            f"{self.heavily_involved_cutoff}, "
-            f"{self.search_query}, "
-            f"{self.non_mentioning_links}, "
-            f"{self.report_title}, "
-            f"{self.output_file}, "
-            f"{self.rate_limit_bypass}, "
-            f"{self.draft_pr_tracking}, "
-            f"{self.hide_pr_statistics}, "
-            f"{self.hide_items_list}, "
-            f"{self.group_by}, "
-            f"{self.sort_by}, "
-            f"{self.sort_order})"
+            f"EnvVars("
+            f"gh_app_id={self.gh_app_id!r}, "
+            f"gh_app_installation_id={self.gh_app_installation_id!r}, "
+            f"gh_app_private_key_bytes={self.gh_app_private_key_bytes!r}, "
+            f"gh_app_enterprise_only={self.gh_app_enterprise_only!r}, "
+            f"gh_token={self.gh_token!r}, "
+            f"ghe={self.ghe!r}, "
+            f"ignore_users={self.ignore_users!r}, "
+            f"labels_to_measure={self.labels_to_measure!r}, "
+            f"hide_assignee={self.hide_assignee!r}, "
+            f"hide_author={self.hide_author!r}, "
+            f"hide_items_closed_count={self.hide_items_closed_count!r}, "
+            f"hide_label_metrics={self.hide_label_metrics!r}, "
+            f"hide_time_to_answer={self.hide_time_to_answer!r}, "
+            f"hide_time_to_close={self.hide_time_to_close!r}, "
+            f"hide_time_to_first_response={self.hide_time_to_first_response!r}, "
+            f"hide_created_at={self.hide_created_at!r}, "
+            f"hide_status={self.hide_status!r}, "
+            f"enable_mentor_count={self.enable_mentor_count!r}, "
+            f"min_mentor_comments={self.min_mentor_comments!r}, "
+            f"max_comments_eval={self.max_comments_eval!r}, "
+            f"heavily_involved_cutoff={self.heavily_involved_cutoff!r}, "
+            f"search_query={self.search_query!r}, "
+            f"non_mentioning_links={self.non_mentioning_links!r}, "
+            f"report_title={self.report_title!r}, "
+            f"output_file={self.output_file!r}, "
+            f"rate_limit_bypass={self.rate_limit_bypass!r}, "
+            f"draft_pr_tracking={self.draft_pr_tracking!r}, "
+            f"hide_pr_statistics={self.hide_pr_statistics!r}, "
+            f"hide_items_list={self.hide_items_list!r}, "
+            f"group_by={self.group_by!r}, "
+            f"sort_by={self.sort_by!r}, "
+            f"sort_order={self.sort_order!r})"
         )
 
 
@@ -196,7 +197,7 @@ def get_int_env_var(env_var_name: str) -> int | None:
         The value of the environment variable as an integer or None.
     """
     env_var = os.environ.get(env_var_name)
-    if env_var is None or not env_var.strip():
+    if not env_var.strip() or env_var is None:
         return None
     try:
         return int(env_var)
