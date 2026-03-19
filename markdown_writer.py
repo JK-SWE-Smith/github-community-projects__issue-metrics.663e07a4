@@ -407,26 +407,6 @@ def write_overall_metrics_tables(
     ):
         file.write("| Metric | Average | Median | 90th percentile |\n")
         file.write("| --- | --- | --- | ---: |\n")
-        if "Time to first response" in columns:
-            if stats_time_to_first_response is not None:
-                file.write(
-                    f"| Time to first response "
-                    f"| {stats_time_to_first_response['avg']} "
-                    f"| {stats_time_to_first_response['med']} "
-                    f"| {stats_time_to_first_response['90p']} |\n"
-                )
-            else:
-                file.write("| Time to first response | None | None | None |\n")
-        if "Time to close" in columns:
-            if stats_time_to_close is not None:
-                file.write(
-                    f"| Time to close "
-                    f"| {stats_time_to_close['avg']} "
-                    f"| {stats_time_to_close['med']} "
-                    f"| {stats_time_to_close['90p']} |\n"
-                )
-            else:
-                file.write("| Time to close | None | None | None |\n")
         if "Time to answer" in columns:
             if stats_time_to_answer is not None:
                 file.write(
@@ -437,28 +417,6 @@ def write_overall_metrics_tables(
                 )
             else:
                 file.write("| Time to answer | None | None | None |\n")
-        if "Time in draft" in columns:
-            if average_time_in_draft is not None:
-                file.write(
-                    f"| Time in draft "
-                    f"| {average_time_in_draft['avg']} "
-                    f"| {average_time_in_draft['med']} "
-                    f"| {average_time_in_draft['90p']} |\n"
-                )
-            else:
-                file.write("| Time in draft | None | None | None |\n")
-        if labels and stats_time_in_labels:
-            for label in labels:
-                if (
-                    f"Time spent in {label}" in columns
-                    and label in stats_time_in_labels["avg"]
-                ):
-                    file.write(
-                        f"| Time spent in {label} "
-                        f"| {stats_time_in_labels['avg'][label]} "
-                        f"| {stats_time_in_labels['med'][label]} "
-                        f"| {stats_time_in_labels['90p'][label]} |\n"
-                    )
 
         # Add PR comment statistics if not hidden
         if not hide_pr_statistics and stats_pr_comments is not None:
@@ -479,6 +437,4 @@ def write_overall_metrics_tables(
     file.write(f"| Number of items that remain open | {num_issues_opened} |\n")
     if not hide_items_closed_count:
         file.write(f"| Number of items closed | {num_issues_closed} |\n")
-    if enable_mentor_count:
-        file.write(f"| Number of most active mentors | {num_mentor_count} |\n")
     file.write(f"| Total number of items created | {len(issues_with_metrics)} |\n\n")
